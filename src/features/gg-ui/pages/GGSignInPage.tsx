@@ -28,6 +28,7 @@
  */
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 
 import { SignInPage } from '@/components/ui/sign-in.tsx'
 import { ROUTES } from '@app/routes.ts'
@@ -52,6 +53,22 @@ export const ACCOUNTS_NOT_YET =
 /** What the address was given for, said back with the address itself. */
 const linkSent = (email: string): string =>
   `A link is on its way to ${email}. Open it on this browser and you are in. It is good for an hour.`
+
+export const ACCOUNT_DELETED =
+  'Your account is deleted, and everything that was kept with it. What is in this browser is still here, and only here.'
+
+export const ACCOUNT_NOT_DELETED =
+  'Your account could not be deleted just now, so it is still there and nothing has changed. Please try again in a minute.'
+
+/** Made once: it never varies, and the form is drawn on every keystroke's notice. */
+const PRIVACY_NOTE = (
+  <>
+    What an account keeps, and how to delete it:{' '}
+    <Link to={ROUTES.privacy} className="text-primary hover:underline">
+      Privacy
+    </Link>
+  </>
+)
 
 export const ADDRESS_NEEDED = 'An email address first, and the link goes to it.'
 
@@ -163,10 +180,24 @@ export const GGSignInPage = ({ accounts = accountService }: GGSignInPageProps = 
     })
   }, [accounts, say])
 
+  // The account goes, the panel goes with it, and the form comes back with the
+  // news. A failure leaves the panel where it was, because the account is too.
+  const deleteAccount = useCallback(
+    () =>
+      accounts.deleteAccount().then(
+        () => say(ACCOUNT_DELETED),
+        (error: unknown) => {
+          console.warn('[accounts] the account could not be deleted', error)
+          say(ACCOUNT_NOT_DELETED)
+        },
+      ),
+    [accounts, say],
+  )
+
   return (
     <>
       {state.status === 'signed-in' ? (
-        <AccountPanel account={state.account} onSignOut={signOut} />
+        <AccountPanel account={state.account} onSignOut={signOut} onDelete={deleteAccount} />
       ) : (
         <SignInPage
           className="h-auto w-full min-h-[calc(100dvh-var(--gg-bar-height)-5rem)]"
@@ -184,6 +215,7 @@ export const GGSignInPage = ({ accounts = accountService }: GGSignInPageProps = 
           onGoogleSignIn={accounts.googleOffered ? google : undefined}
           onResetPassword={notHere}
           onCreateAccount={notHere}
+          footnote={PRIVACY_NOTE}
         />
       )}
 

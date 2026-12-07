@@ -46,6 +46,16 @@ describe('application routes', () => {
     ).toBeInTheDocument()
   })
 
+  it('renders the privacy page at its own address, and the front page leads to it', async () => {
+    const { unmount } = renderAt(ROUTES.privacy)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Privacy' })).toBeInTheDocument()
+    unmount()
+
+    // Google looks for the link on the front page, not only for the page.
+    renderAt(ROUTES.home)
+    expect(await screen.findByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy')
+  })
+
   it('renders a not-found page for an unknown path', async () => {
     renderAt('/no-such-page')
 

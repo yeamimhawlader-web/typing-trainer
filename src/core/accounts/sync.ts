@@ -247,6 +247,57 @@ const rowsOf = <T>(answer: Answer<T>): readonly T[] => {
   return answer.data ?? []
 }
 
+/**
+ * Every row an account has in a table, however many that is.
+ *
+ * The database answers one request with at most a thousand rows, and a short
+ * answer is not an error: it is a list that looks complete. Read as the whole
+ * account it made every test past the thousandth look deleted there, and a test
+ * deleted there is then deleted here. So the answer is asked how many rows it
+ * was cut from, and the rest are asked for after the last one that came.
+ *
+ * After the last one, by id, rather than "the next thousand": rows are added
+ * and removed while this runs, and counting from the top would then skip one --
+ * which is the same mistake again, one row at a time.
+ */
+const everyRow = async <T extends { readonly id: string }>(
+  client: SupabaseClient,
+  table: string,
+  columns: string,
+  accountId: string,
+  after: string | null = null,
+): Promise<readonly T[]> => {
+  const owned = client.from(table).select(columns, { count: 'exact' }).eq('user_id', accountId)
+  const answer = await (after === null ? owned : owned.gt('id', after)).order('id')
+  const rows = rowsOf<T>(answer as unknown as Answer<T>)
+
+  const last = rows.at(-1)
+  if (last === undefined || rows.length === answer.count) return rows
+  return [...rows, ...(await everyRow<T>(client, table, columns, accountId, last.id))]
+}
+
+/**
+ * Makes sure there is still an account, before anything here is deleted for
+ * being missing from it.
+ *
+ * An account that has been deleted and an account whose history was cleared
+ * look the same from a browser that is still signed in: both answer every
+ * question with nothing. Clearing the history is meant to reach every browser.
+ * Deleting the account is meant to leave every browser alone, since what is in
+ * it may be the only copy left, and the sign-in goes on working for up to an
+ * hour after the person it names has gone.
+ *
+ * Asked only when something is about to be deleted here, so a round that
+ * deletes nothing costs nothing more.
+ */
+const stillThere = async (client: SupabaseClient, accountId: string): Promise<void> => {
+  const { data, error } = await client.auth.getUser()
+  if (error === null && data.user.id === accountId) return
+  // Nobody left to be signed in as, so this browser stops saying that it is.
+  if (error?.code === 'user_not_found') await client.auth.signOut({ scope: 'local' })
+  throw new Error(error?.message ?? 'the account could not be confirmed')
+}
+
 const thrownIfFailed = (answer: { readonly error: { readonly message: string } | null }): void => {
   if (answer.error !== null) throw new Error(answer.error.message)
 }
@@ -293,9 +344,7 @@ export const createSyncService = ({
     // the comparison is between the two sets, not between two domains.
     const localIds = new Set<string>(local.map((session) => session.id))
     const remoteIds = new Set(
-      rowsOf<{ id: string }>(await client.from(SESSIONS_TABLE).select('id').eq('user_id', accountId)).map(
-        (row) => row.id,
-      ),
+      (await everyRow<{ id: string }>(client, SESSIONS_TABLE, 'id', accountId)).map((row) => row.id),
     )
 
     // Another account's, still here and not this account's: kept back. One the
@@ -306,6 +355,7 @@ export const createSyncService = ({
     const deletedThere = [...localIds].filter((id) => !remoteIds.has(id) && known.has(id))
     const deletedHere = [...remoteIds].filter((id) => !localIds.has(id) && known.has(id))
     const waiting = [...remoteIds].filter((id) => !localIds.has(id) && !known.has(id))
+    if (deletedThere.length > 0) await stillThere(client, accountId)
 
     await inBatches(added, async (batch) => {
       thrownIfFailed(
@@ -357,8 +407,11 @@ export const createSyncService = ({
   ): Promise<Pick<SyncResult, 'textsUp' | 'textsDown'> & { readonly withheld: readonly string[] }> => {
     const local = await library.getAll()
     const localById = new Map(local.map((text) => [text.id, text]))
-    const remote = rowsOf<{ id: string; updated_at: number }>(
-      await client.from(TEXTS_TABLE).select('id, updated_at').eq('user_id', accountId),
+    const remote = await everyRow<{ id: string; updated_at: number }>(
+      client,
+      TEXTS_TABLE,
+      'id, updated_at',
+      accountId,
     )
     const remoteById = new Map(remote.map((row) => [row.id, row.updated_at]))
     const withheld = [...held].filter((id) => localById.has(id) && !remoteById.has(id))
@@ -376,6 +429,7 @@ export const createSyncService = ({
     })
     const deletedThere = [...localById.keys()].filter((id) => !remoteById.has(id) && known.has(id))
     const deletedHere = [...remoteById.keys()].filter((id) => !localById.has(id) && known.has(id))
+    if (deletedThere.length > 0) await stillThere(client, accountId)
 
     await inBatches(up, async (batch) => {
       thrownIfFailed(
@@ -445,9 +499,7 @@ export const createSyncService = ({
     const local = await nuggets.getAll()
     const localById = new Map(local.map((nugget) => [nugget.id, nugget]))
 
-    const rows = rowsOf<{ id: string; data: unknown }>(
-      await client.from(NUGGETS_TABLE).select('id, data').eq('user_id', accountId),
-    )
+    const rows = await everyRow<{ id: string; data: unknown }>(client, NUGGETS_TABLE, 'id, data', accountId)
     const remoteById = new Map<string, GoldenNugget>()
     /*
      * A row that will not parse is passed over the way a bad row off disk is.
@@ -517,6 +569,8 @@ export const createSyncService = ({
       if (known.has(id)) deleteThere.push(id)
       else down.push(there)
     }
+
+    if (deleteHere.length > 0) await stillThere(client, accountId)
 
     await inBatches(up, async (batch) => {
       thrownIfFailed(

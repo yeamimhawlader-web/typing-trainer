@@ -18,7 +18,7 @@ import type { MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import InteractiveListPreview from '@/components/ui/interactive-list-preview.tsx'
-import { PRACTICE_PATH } from '@app/routes.ts'
+import { PRACTICE_PATH, ROUTES } from '@app/routes.ts'
 import { appConfig } from '@config'
 import { useDocumentTitle } from '@shared/lib'
 
@@ -66,6 +66,11 @@ export const HomePage = () => {
         </p>
         <Link to={PRACTICE_PATH} className={styles.endStart}>
           Start typing <span aria-hidden="true">→</span>
+        </Link>
+        {/* Quiet, and still on the front page: Google looks for it here before
+            it will put the application's name on its sign-in screen. */}
+        <Link to={ROUTES.privacy} className={styles.endPrivacy}>
+          Privacy
         </Link>
       </section>
     </div>

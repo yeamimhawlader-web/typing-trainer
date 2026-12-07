@@ -24,6 +24,8 @@ import { AccountPanel } from '@features/accounts'
 
 import { TopBar } from './components/TopBar/TopBar.tsx'
 import {
+  ACCOUNT_DELETED,
+  ACCOUNT_NOT_DELETED,
   ACCOUNTS_NOT_YET,
   GGSignInPage,
   SIGN_IN_HERO_IMAGE,
@@ -186,6 +188,8 @@ describe('Sign in, with accounts switched on', () => {
     let state = initial
     const listeners = new Set<(state: AccountState) => void>()
     const asked: string[] = []
+    /** How the next deletion goes. Nothing happens to the state until it does. */
+    let deletion = (): Promise<void> => Promise.resolve()
 
     const service: AccountService = {
       available: true,
@@ -207,11 +211,18 @@ describe('Sign in, with accounts switched on', () => {
         asked.push('signOut')
         return Promise.resolve()
       },
+      deleteAccount: () => {
+        asked.push('delete')
+        return deletion()
+      },
     }
 
     return {
       service,
       asked,
+      onDelete: (how: () => Promise<void>) => {
+        deletion = how
+      },
       settle: (next: AccountState) => {
         act(() => {
           state = next
@@ -332,6 +343,58 @@ describe('Sign in, with accounts switched on', () => {
     expect(accounts.asked).toEqual(['signOut'])
   })
 
+  it('asks before deleting the account, and a second press of Enter does not do it', async () => {
+    const user = userEvent.setup()
+    const accounts = fakeAccounts({ status: 'signed-in', account: ACCOUNT })
+    renderSignIn(accounts.service)
+
+    await user.click(screen.getByRole('button', { name: 'Delete my account' }))
+    // Focus is on Cancel, so the reflex press is the safe one.
+    await user.keyboard('{Enter}')
+
+    expect(accounts.asked).toEqual([])
+    expect(screen.getByRole('button', { name: 'Delete my account' })).toBeInTheDocument()
+  })
+
+  it('deletes the account, and says so where the form comes back', async () => {
+    const user = userEvent.setup()
+    const accounts = fakeAccounts({ status: 'signed-in', account: ACCOUNT })
+    accounts.onDelete(() => {
+      accounts.settle({ status: 'signed-out' })
+      return Promise.resolve()
+    })
+    renderSignIn(accounts.service)
+
+    await user.click(screen.getByRole('button', { name: 'Delete my account' }))
+    await user.click(screen.getByRole('button', { name: 'Delete it' }))
+
+    expect(accounts.asked).toEqual(['delete'])
+    expect(await screen.findByText(ACCOUNT_DELETED)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Email me a link' })).toBeInTheDocument()
+  })
+
+  it('says the account is still there when it could not be deleted, and offers it again', async () => {
+    const user = userEvent.setup()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const accounts = fakeAccounts({ status: 'signed-in', account: ACCOUNT })
+    accounts.onDelete(() => Promise.reject(new Error('offline')))
+    renderSignIn(accounts.service)
+
+    await user.click(screen.getByRole('button', { name: 'Delete my account' }))
+    await user.click(screen.getByRole('button', { name: 'Delete it' }))
+
+    expect(await screen.findByText(ACCOUNT_NOT_DELETED)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Your account' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Delete my account' })).toBeInTheDocument()
+    warn.mockRestore()
+  })
+
+  it('links to what an account keeps, before anybody makes one', () => {
+    renderSignIn(fakeAccounts({ status: 'signed-out' }).service)
+
+    expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', ROUTES.privacy)
+  })
+
   it('says who is signed in, in the bar, where "Sign in" was', () => {
     const accounts = fakeAccounts({ status: 'signed-in', account: { ...ACCOUNT, name: 'A Typist' } })
     render(
@@ -364,7 +427,7 @@ describe('Sign in, with accounts switched on', () => {
 
     render(
       <MemoryRouter>
-        <AccountPanel account={ACCOUNT} onSignOut={() => undefined} sync={sync} />
+        <AccountPanel account={ACCOUNT} onSignOut={() => undefined} onDelete={() => Promise.resolve()} sync={sync} />
       </MemoryRouter>,
     )
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
@@ -421,6 +484,7 @@ describe('Sign in, coming back from a sign-in that failed', () => {
     signInWithEmail: () => Promise.resolve(),
     signInWithGoogle: () => Promise.resolve(),
     signOut: () => Promise.resolve(),
+    deleteAccount: () => Promise.resolve(),
   }
 
   const show = () =>

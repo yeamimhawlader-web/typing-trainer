@@ -15,7 +15,13 @@
  *     which means there is no lock
  *   - "table does not exist" -> the SQL has not been run yet
  *
- * Run it with:  npm run check:supabase
+ * Run it with:
+ *
+ *   npm run check:live       the live site's own database, nothing to set up
+ *   npm run check:supabase   the one named in .env.local
+ *
+ * The first reads the address and the key out of the site, as any visitor's
+ * browser does. It is also run on a schedule (.github/workflows/database.yml).
  */
 
 import { readFileSync } from 'node:fs'
@@ -57,15 +63,41 @@ const fromEnvFile = () => {
   return values
 }
 
+/**
+ * The address and the key, read out of a site's own scripts. Both are in there
+ * for anybody to read; that is what "public key" means.
+ */
+const fromSite = async (site) => {
+  const page = await (await fetch(site)).text()
+  const scripts = [...new Set(page.match(/\/assets\/[\w.-]+\.js/g) ?? [])]
+  const code = (await Promise.all(scripts.map(async (path) => (await fetch(new URL(path, site))).text()))).join(' ')
+  return {
+    VITE_SUPABASE_URL: /https:\/\/[a-z0-9]+\.supabase\.co/.exec(code)?.[0],
+    VITE_SUPABASE_PUBLISHABLE_KEY: /sb_publishable_[\w-]{20,}/.exec(code)?.[0],
+  }
+}
+
+/** What follows --site, if anything does. */
+const siteAsked = () => {
+  const at = process.argv.indexOf('--site')
+  return at === -1 ? null : process.argv[at + 1]
+}
+
 // A command-line tool talking to the person who ran it: console.log is the
 // whole interface, not a stray debug line.
 // oxlint-disable-next-line no-console
 const say = (...parts) => console.log(...parts)
 
 const main = async () => {
-  const env = { ...fromEnvFile(), ...process.env }
+  const site = siteAsked()
+  const env = site === null ? { ...fromEnvFile(), ...process.env } : await fromSite(site)
   const url = env.VITE_SUPABASE_URL
   const key = env.VITE_SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_ANON_KEY
+
+  if ((!url || !key) && site !== null) {
+    say(`${site} has no database in it: accounts are switched off in that build.`)
+    return 1
+  }
 
   if (!url || !key) {
     say('No database is set up yet, so there is nothing to check.')
@@ -78,6 +110,19 @@ const main = async () => {
 
   say(`Asking ${url} what a stranger can see.`)
   say('')
+
+  /*
+   * Is anything there at all? A free project that nobody has used for a week is
+   * paused, and a paused one either does not answer or answers with a web page
+   * about an error. Either way there is no point asking it four more questions.
+   */
+  const alive = await fetch(`${url}/auth/v1/health`, { headers: { apikey: key } }).catch(() => null)
+  if (alive === null || !alive.ok) {
+    say(`VERDICT: THE DATABASE IS NOT ANSWERING${alive === null ? '' : ` (error ${alive.status})`}. Nobody can sign in.`)
+    say('Open the project at supabase.com. If it says it is paused, press Resume project.')
+    say('If it does not, go to Project Settings -> General and press Restart project.')
+    return 1
+  }
 
   const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }
   let locked = 0
@@ -140,9 +185,22 @@ const main = async () => {
 
   /* oxlint-enable no-await-in-loop */
 
+  /*
+   * Deleting an account is a function rather than a table. A stranger asking for
+   * it is refused, and there is nobody signed in for it to delete if they were
+   * not, so asking is safe: what is wanted is whether it is there at all.
+   */
+  const deletion = await fetch(`${url}/rest/v1/rpc/delete_my_account`, { method: 'POST', headers, body: '{}' })
+  if (deletion.status === 404) {
+    say('  deleting an account: NOT THERE. The button for it cannot work yet.')
+    missing += 1
+  } else {
+    say(`  deleting an account: there${deletion.ok ? '' : ', and a stranger was refused'}.`)
+  }
+
   say('')
   if (missing > 0) {
-    say('VERDICT: the tables are not there yet.')
+    say('VERDICT: part of the database is not there yet.')
     say('Open Supabase -> SQL Editor -> New query, paste docs/supabase-setup.sql, press Run.')
     return 1
   }
