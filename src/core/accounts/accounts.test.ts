@@ -74,6 +74,13 @@ const project = (row: Row, columns: string): Record<string, unknown> =>
       .map((column) => [column, (row as unknown as Record<string, unknown>)[column]]),
   )
 
+/**
+ * The most rows the real database answers one request with, whatever was asked
+ * for. It says nothing about the ones it left out: the request succeeds, and
+ * the list is simply short.
+ */
+const MOST_ROWS = 1000
+
 const fakeDatabase = () => {
   const tables = new Map<string, Map<string, Row>>([
     [SESSIONS_TABLE, new Map()],
@@ -103,8 +110,17 @@ const fakeDatabase = () => {
   const mine = (name: string): Row[] =>
     [...rowsOf(name).values()].filter((row) => !rowLevelSecurity || row.user_id === asAccount)
 
+  /** Accounts that have been deleted, and whose sign-ins have not yet run out. */
+  const gone = new Set<string>()
+  const signedOut: string[] = []
+  /** How many requests have been made, so a test can say one is enough. */
+  let requests = 0
+
+  /** The rows asked for, cut off where the real database cuts them off. */
   const answer = <T>(data: T[]) =>
-    failWith === null ? { data, error: null } : { data: null, error: { message: failWith } }
+    failWith === null
+      ? { data: data.slice(0, MOST_ROWS), count: data.length, error: null }
+      : { data: null, count: null, error: { message: failWith } }
 
   /** A column's value on a row, for the filters below. */
   const valueOf = (row: Row, column: string): unknown => (row as unknown as Record<string, unknown>)[column]
@@ -112,6 +128,7 @@ const fakeDatabase = () => {
   const client = {
     from: (name: string) => ({
       select: (columns: string) => {
+        requests += 1
         // Awaitable at any point, and narrowed by each filter in turn, which is
         // how the real client behaves and what lets a query name its owner.
         const query = (rows: readonly Row[]): unknown =>
@@ -119,6 +136,9 @@ const fakeDatabase = () => {
             eq: (column: string, value: unknown) => query(rows.filter((row) => valueOf(row, column) === value)),
             in: (column: string, values: readonly string[]) =>
               query(rows.filter((row) => values.includes(String(valueOf(row, column))))),
+            gt: (column: string, value: string) => query(rows.filter((row) => String(valueOf(row, column)) > value)),
+            order: (column: string) =>
+              query(rows.toSorted((a, b) => (String(valueOf(a, column)) < String(valueOf(b, column)) ? -1 : 1))),
           })
         return query(mine(name))
       },
@@ -154,6 +174,8 @@ const fakeDatabase = () => {
         for (const row of incoming) {
           // The insert policy's check: a row may only be written as its owner.
           if (row.user_id !== asAccount) return Promise.resolve({ error: { message: 'row-level security' } })
+          // Every row belongs to somebody who exists.
+          if (gone.has(row.user_id)) return Promise.resolve({ error: { message: 'violates foreign key constraint' } })
           rowsOf(name).set(keyOf(name, row), row)
         }
         return Promise.resolve({ error: null })
@@ -172,9 +194,35 @@ const fakeDatabase = () => {
         return query(mine(name))
       },
     }),
+    auth: {
+      getUser: () =>
+        Promise.resolve(
+          gone.has(asAccount)
+            ? { data: { user: null }, error: { message: 'User does not exist', code: 'user_not_found' } }
+            : { data: { user: { id: asAccount } }, error: null },
+        ),
+      signOut: ({ scope }: { readonly scope: string }) => {
+        signedOut.push(scope)
+        return Promise.resolve({ error: null })
+      },
+    },
   }
 
   return {
+    /** Every sign-out asked for, by how far it reached. */
+    signedOut,
+    requests: () => requests,
+    /**
+     * Deletes the account and every row it owns, as the database does in one
+     * go. What is left is a browser somewhere still holding a sign-in that has
+     * up to an hour to run, for somebody who no longer exists.
+     */
+    deleteAccount: (id: string) => {
+      gone.add(id)
+      for (const table of tables.values()) {
+        for (const [key, row] of table) if (row.user_id === id) table.delete(key)
+      }
+    },
     client: client as unknown as SupabaseClient,
     rows: (name: string) => [...rowsOf(name).values()],
     put: (name: string, row: Row) => rowsOf(name).set(keyOf(name, row), row),
@@ -210,6 +258,7 @@ const signedIn = (): AccountService => ({
   signInWithGoogle: () => Promise.resolve(),
   googleOffered: true,
   signOut: () => Promise.resolve(),
+  deleteAccount: () => Promise.resolve(),
 })
 
 // --- Records ----------------------------------------------------------
@@ -329,6 +378,42 @@ describe('who is signed in', () => {
     )
   })
 
+  describe('deleting an account', () => {
+    const deleting = (failure: string | null) => {
+      const asked: string[] = []
+      const client = {
+        rpc: (name: string) => {
+          asked.push(`rpc:${name}`)
+          return Promise.resolve({ error: failure === null ? null : { message: failure } })
+        },
+        auth: {
+          onAuthStateChange: () => undefined,
+          signOut: ({ scope }: { readonly scope: string }) => {
+            asked.push(`signOut:${scope}`)
+            return Promise.resolve({ error: null })
+          },
+        },
+      } as unknown as SupabaseClient
+      return { asked, accounts: createAccountService(Promise.resolve(client)) }
+    }
+
+    it('asks the database to, then forgets the sign-in on this browser', async () => {
+      const { asked, accounts } = deleting(null)
+
+      await accounts.deleteAccount()
+
+      expect(asked).toEqual(['rpc:delete_my_account', 'signOut:local'])
+      expect(accounts.state()).toEqual({ status: 'signed-out' })
+    })
+
+    it('stays signed in when the database refused, because the account is still there', async () => {
+      const { asked, accounts } = deleting('could not find the function')
+
+      await expect(accounts.deleteAccount()).rejects.toThrow('could not find the function')
+      expect(asked).toEqual(['rpc:delete_my_account'])
+    })
+  })
+
   it('follows the session the client reports, and tells whoever is listening', async () => {
     let report: (event: string, session: { user: User } | null) => void = () => undefined
     const client = {
@@ -367,8 +452,14 @@ describe('bringing a browser and an account level', () => {
   let nuggets: GoldenNuggetService
   let preferences: PreferencesRecord
   let sync: ReturnType<typeof createSyncService>
+  /** Who the browser is signed in as, for the tests where that changes. */
+  let who = ACCOUNT
+  const signedInAsWhoever = (): AccountService => ({
+    ...signedIn(),
+    state: () => ({ status: 'signed-in', account: who }),
+  })
 
-  const build = (accounts: AccountService = signedIn(), over: Partial<SyncOptions> = {}) => {
+  const build = (accounts: AccountService = signedInAsWhoever(), over: Partial<SyncOptions> = {}) => {
     const adapter = createMemoryAdapter()
     storage = createMemoryAdapter()
     sessions = createSessionServiceOver(adapter)
@@ -393,6 +484,7 @@ describe('bringing a browser and an account level', () => {
   }
 
   beforeEach(() => {
+    who = ACCOUNT
     database = fakeDatabase()
     build()
   })
@@ -503,6 +595,118 @@ describe('bringing a browser and an account level', () => {
     expect(await sessions.getAll()).toEqual([])
     // And not sent straight back up as though it were new here.
     expect(database.rows(SESSIONS_TABLE)).toEqual([])
+  })
+
+  /*
+   * The database answers one request with at most a thousand rows, and says
+   * nothing about the rest. Read as the whole account, a short list makes every
+   * test past the thousandth look deleted -- and a test deleted on the account
+   * is then deleted here, keystrokes and all. Somebody who types every day gets
+   * there in a few months.
+   */
+  describe('when the account holds more than one answer can carry', () => {
+    const many = Array.from({ length: MOST_ROWS + 250 }, (_, index) => session(`test-${String(index).padStart(5, '0')}`, index + 1))
+    const fill = () => {
+      for (const one of many) {
+        database.put(SESSIONS_TABLE, { id: one.id, user_id: ACCOUNT.id, completed_at: one.completedAt, data: one })
+      }
+    }
+
+    it('brings down all of them, not the first thousand', async () => {
+      fill()
+
+      expect(await sync.syncNow()).toMatchObject({ sessionsDown: many.length })
+      expect(await sessions.getAll()).toHaveLength(many.length)
+    })
+
+    it('deletes nothing from this browser on the round after', async () => {
+      fill()
+      await sync.syncNow()
+
+      expect(await sync.syncNow()).toMatchObject({ sessionsUp: 0, sessionsDown: 0 })
+      expect(await sessions.getAll()).toHaveLength(many.length)
+      expect(database.rows(SESSIONS_TABLE)).toHaveLength(many.length)
+    })
+
+    it('asks only once for an account that fits in one answer', async () => {
+      await sessions.save(session('only'))
+      await sync.syncNow()
+      const before = database.requests()
+
+      await sync.syncNow()
+
+      // One each: tests, texts, words, settings.
+      expect(database.requests() - before).toBe(4)
+    })
+  })
+
+  /*
+   * An account deleted from one browser, seen from another. The second browser
+   * is still signed in -- a sign-in runs for up to an hour after the person it
+   * names has gone -- and what it sees is an account with nothing in it. That
+   * is exactly what a cleared history looks like, and clearing this browser to
+   * match would destroy the one copy the deletion promised to leave alone.
+   */
+  describe('when the account has been deleted', () => {
+    beforeEach(async () => {
+      await sessions.save(session('kept'))
+      await library.put(text('kept-text', 1000))
+      await nuggets.put(nugget('because'))
+      await sync.syncNow()
+      database.deleteAccount(ACCOUNT.id)
+    })
+
+    it('takes nothing off a browser that is still signed in', async () => {
+      expect(await sync.syncNow()).toBeNull()
+
+      expect((await sessions.getAll()).map((stored) => stored.id)).toEqual(['kept'])
+      expect((await library.getAll()).map((stored) => stored.id)).toEqual(['kept-text'])
+      expect((await nuggets.getAll()).map((stored) => stored.id)).toEqual(['en:because'])
+    })
+
+    it('signs that browser out, since there is nobody left to be signed in as', async () => {
+      await sync.syncNow()
+
+      expect(database.signedOut).toEqual(['local'])
+    })
+
+    it('protects the words when they are all there is', async () => {
+      // Each kind is guarded on its own: an account can hold words and no tests.
+      database = fakeDatabase()
+      build()
+      await nuggets.put(nugget('because'))
+      await sync.syncNow()
+      database.deleteAccount(ACCOUNT.id)
+
+      await sync.syncNow()
+
+      expect((await nuggets.getAll()).map((stored) => stored.id)).toEqual(['en:because'])
+    })
+
+    it('protects the texts when they are all there is', async () => {
+      database = fakeDatabase()
+      build()
+      await library.put(text('kept-text', 1000))
+      await sync.syncNow()
+      database.deleteAccount(ACCOUNT.id)
+
+      await sync.syncNow()
+
+      expect((await library.getAll()).map((stored) => stored.id)).toEqual(['kept-text'])
+    })
+
+    it('never sends what it held to whoever signs in there next', async () => {
+      // Deleting an account is asking for the data to be somewhere no longer.
+      // Handing it to the next account on the browser would undo that.
+      who = { ...ACCOUNT, id: 'account-2' }
+      database.signedInAs(who.id)
+
+      await sync.syncNow()
+
+      expect(await sessions.getAll()).toHaveLength(1)
+      expect(database.rows(SESSIONS_TABLE)).toEqual([])
+      expect(database.rows(NUGGETS_TABLE)).toEqual([])
+    })
   })
 
   it('keeps the later version of a text, whichever side it was edited on', async () => {
@@ -827,8 +1031,6 @@ describe('bringing a browser and an account level', () => {
 
   describe('when someone else signs in on the same browser', () => {
     const OTHER = { id: 'account-2', email: 'someone@example.com', name: 'Someone Else', pictureUrl: null }
-    let who = ACCOUNT
-
     const signInAs = (account: typeof ACCOUNT): void => {
       who = account
       database.signedInAs(account.id)

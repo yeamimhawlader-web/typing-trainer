@@ -1,0 +1,42 @@
+# Is sign-in working, and is everybody's practice still locked?
+#
+# Twice a week this asks the live site's database what a stranger can see, which
+# does two jobs at once:
+#
+#   - A free Supabase project is paused after about a week in which nobody used
+#     it, and while it is paused nobody can sign in. Being asked is being used.
+#   - If the database has stopped answering, or a table has lost its lock, this
+#     fails, and GitHub emails the owner. The site itself looks fine either way,
+#     so without this the first to find out would be somebody signing in.
+#
+# It needs no secrets: it reads what it needs out of the site, as a visitor does.
+# GitHub switches schedules off in a repository nothing has happened in for 60
+# days. It emails first, and the button to switch it back on is under Actions.
+name: Database
+
+on:
+  schedule:
+    - cron: '23 5 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Three tries, minutes apart: one dropped connection is not worth an email.
+      - run: |
+          for attempt in 1 2 3; do
+            npm run --silent check:live && exit 0
+            [ "$attempt" = 3 ] || sleep 120
+          done
+          exit 1

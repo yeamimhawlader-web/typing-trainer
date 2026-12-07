@@ -1,0 +1,96 @@
+<!doctype html>
+<!--
+  The picture a pasted link shows (src/config/link-preview.ts), as a page.
+
+  The tagline is set the way the typing screen sets its words: what has been
+  typed is dark, what has not is quiet, and the word the hands slowed on is
+  lifted, which is the whole of what Hover Mode does. Mint's colours and the
+  application's own typefaces, so the picture and the page it leads to match.
+
+  To redraw it after a change:  node scripts/link-preview/draw.mjs
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: 'Slab';
+        src: url('../../node_modules/@fontsource-variable/roboto-slab/files/roboto-slab-latin-wght-normal.woff2');
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: 'Grotesk';
+        src: url('../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2');
+        font-weight: 300 700;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        width: 1200px;
+        height: 630px;
+        padding: 64px 76px 70px;
+        overflow: hidden;
+        background: #eaf6ef;
+        color: #15241c;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 26px;
+        font: 600 54px/1 'Grotesk';
+        letter-spacing: 0.08em;
+      }
+      header img {
+        height: 96px;
+      }
+      p {
+        font: 400 83px/1.42 'Slab';
+        letter-spacing: -0.005em;
+        color: #8fa499;
+      }
+      .typed {
+        color: #15241c;
+      }
+      .lifted {
+        position: relative;
+        top: -10px;
+        display: inline-block;
+        margin: 0 4px;
+        padding: 0 24px 6px;
+        border-radius: 24px;
+        background: #fff;
+        box-shadow:
+          0 26px 44px -18px rgb(11 70 48 / 34%),
+          0 3px 8px rgb(11 70 48 / 10%);
+        line-height: 1.2;
+      }
+      .lifted i {
+        position: relative;
+        font-style: normal;
+        color: #8fa499;
+      }
+      .lifted i:first-of-type::before {
+        content: '';
+        position: absolute;
+        top: 0.14em;
+        bottom: 0;
+        left: -4px;
+        width: 6px;
+        border-radius: 3px;
+        background: #0b7650;
+      }
+    </style>
+  </head>
+  <body>
+    <header><img src="../../public/brand-mark.png" alt="" /><span>HOVER TYPING</span></header>
+    <p>
+      <span class="typed">Practise where your</span>
+      <span class="lifted typed">han<i>ds</i></span> slow down, on the words you actually type.
+    </p>
+  </body>
+</html>

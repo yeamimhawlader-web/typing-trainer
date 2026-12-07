@@ -90,3 +90,30 @@ create policy "own nuggets" on public.nuggets
 drop policy if exists "own preferences" on public.preferences;
 create policy "own preferences" on public.preferences
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+
+-- Deleting an account, for good, when the person it belongs to asks.
+--
+-- The key in the page cannot remove a sign-in, and must never be able to, so
+-- the database does it here on the person's behalf. "security definer" is what
+-- lends it the right to; everything else is about lending it no further:
+--
+--   * it takes no argument, so there is no id to swap for somebody else's. The
+--     only account it can name is the one the request is signed in as;
+--   * the empty search_path means every name below is the one written, and
+--     nothing planted in another schema can stand in for it;
+--   * strangers are not allowed to call it at all.
+--
+-- Deleting the person takes their tests, texts, words and settings with them,
+-- because every table above says "on delete cascade".
+create or replace function public.delete_my_account()
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from auth.users where id = auth.uid();
+$$;
+
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

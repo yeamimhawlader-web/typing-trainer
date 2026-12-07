@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
+import { linkPreviewTags, siteOrigin } from './src/config/link-preview.ts'
 import { firstPaintScript } from './src/features/gg-ui/themes/first-paint.ts'
 
 const resolveSrc = (segment: string) =>
@@ -19,9 +20,16 @@ const firstPaint = (): Plugin => ({
   transformIndexHtml: () => [{ tag: 'script', children: firstPaintScript(), injectTo: 'head-prepend' }],
 })
 
+/** What a pasted link shows in a chat or a post. See link-preview.ts. */
+const linkPreview = (): Plugin => ({
+  name: 'gg-link-preview',
+  transformIndexHtml: () =>
+    linkPreviewTags(siteOrigin(process.env)).map((attrs) => ({ tag: 'meta', attrs, injectTo: 'head' as const })),
+})
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), firstPaint()],
+  plugins: [react(), tailwindcss(), firstPaint(), linkPreview()],
   resolve: {
     alias: {
       // shadcn/ui's convention: components it adds, and ones written for it,

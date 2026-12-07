@@ -79,6 +79,23 @@
   outline-offset: 4px;
 }
 
+.endPrivacy {
+  margin-top: var(--space-6);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-tertiary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.endPrivacy:hover {
+  color: var(--color-text-primary);
+}
+
+.endPrivacy:focus-visible {
+  outline: var(--border-width-base) solid var(--color-accent-base);
+  outline-offset: var(--space-1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .endStart,
   .endStart > span {

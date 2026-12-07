@@ -59,6 +59,7 @@ export const LibraryPracticePage = page(
 export const HistoryPage = page(() => import('@features/history/pages/HistoryPage.tsx'), 'HistoryPage')
 export const StatisticsPage = page(() => import('@features/statistics/pages/StatisticsPage.tsx'), 'StatisticsPage')
 export const SettingsPage = page(() => import('@features/settings/pages/SettingsPage.tsx'), 'SettingsPage')
+export const PrivacyPage = page(() => import('@features/privacy/pages/PrivacyPage.tsx'), 'PrivacyPage')
 export const PracticePage = page(() => import('@features/practice/pages/PracticePage.tsx'), 'PracticePage')
 export const DrillPage = page(() => import('@features/drill/pages/DrillPage.tsx'), 'DrillPage')
 

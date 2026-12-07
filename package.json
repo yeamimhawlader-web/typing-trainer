@@ -10,6 +10,7 @@
     "typecheck": "tsc -b --noEmit",
     "lint": "oxlint --max-warnings=0",
     "check:supabase": "node scripts/check-supabase.mjs",
+    "check:live": "node scripts/check-supabase.mjs --site https://typing-trainer-1bvi.vercel.app",
     "lint:fix": "oxlint --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
