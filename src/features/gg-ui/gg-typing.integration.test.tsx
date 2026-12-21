@@ -1061,6 +1061,9 @@ describe('GG.Typing on the real typing session', () => {
 
   describe('nothing invented', () => {
     it('shows no placeholder identity, audience, language, mode or unwired control', async () => {
+      // The Golden Nuggets note, already read: it has tests of its own, and this
+      // one is about the screen's controls.
+      window.localStorage.setItem('gg.nugget-note.answered', '0')
       await firstTest(wordsProvider().provider)
       const page = document.body.textContent ?? ''
 
