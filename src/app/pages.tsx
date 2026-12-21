@@ -26,9 +26,13 @@
 
 import { lazy, type ComponentType } from 'react'
 
+/** Every page's loader, so all of them can be fetched ahead of time (below). */
+const loaders: (() => Promise<unknown>)[] = []
+
 /** A page, from the named export the module already has. */
-const page = (load: () => Promise<Record<string, unknown>>, name: string) =>
-  lazy(async () => {
+const page = (load: () => Promise<Record<string, unknown>>, name: string) => {
+  loaders.push(load)
+  return lazy(async () => {
     // The modules export their own constants beside the component, so what
     // comes back is checked rather than assumed: a renamed export would
     // otherwise surface as an unreadable React error on the first navigation.
@@ -36,6 +40,7 @@ const page = (load: () => Promise<Record<string, unknown>>, name: string) =>
     if (typeof found !== 'function') throw new Error(`${name} is not a component its module exports`)
     return { default: found as ComponentType }
   })
+}
 
 export const HomePage = page(() => import('@features/home/pages/HomePage.tsx'), 'HomePage')
 export const GGPracticePage = page(() => import('@features/gg-ui/pages/GGPracticePage.tsx'), 'GGPracticePage')
@@ -68,6 +73,37 @@ export const DrillPage = page(() => import('@features/drill/pages/DrillPage.tsx'
  * feature already depends on results, and deleting through the store is what
  * makes a deletion from this page undoable on the history page.
  */
+const loadSessionDetail = () => import('@features/results/pages/SessionDetailPage.tsx')
+loaders.push(loadSessionDetail)
 export const SessionDetailPage = lazy(async () => ({
-  default: (await import('@features/results/pages/SessionDetailPage.tsx')).SessionDetailPage,
+  default: (await loadSessionDetail()).SessionDetailPage,
 }))
+
+/**
+ * Fetches every page's code in the background, once the site has opened.
+ *
+ * Fetching a page only when it was first asked for kept the first load fast,
+ * but the first visit to each page then waited on the network, and that wait
+ * showed as a page that did nothing when its tab was pressed. So, once the
+ * page in front of the typist is drawn and the browser is idle, the rest are
+ * fetched quietly. The browser keeps each module, so the page's own `lazy`
+ * import later finds it already there.
+ *
+ * Skipped for anyone whose browser asks to save data; they keep the old
+ * fetch-on-first-visit behaviour. Failures are ignored here: the page's own
+ * import tries again, and reports, when it is actually opened.
+ */
+export const preloadPagesWhenIdle = (): void => {
+  if (typeof window === 'undefined' || import.meta.env.MODE === 'test') return
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  if (connection?.saveData === true) return
+  const fetchAll = () => {
+    for (const load of loaders) load().catch(() => undefined)
+  }
+  const whenIdle = () => {
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(fetchAll, { timeout: 3000 })
+    else window.setTimeout(fetchAll, 1000)
+  }
+  if (document.readyState === 'complete') whenIdle()
+  else window.addEventListener('load', whenIdle, { once: true })
+}

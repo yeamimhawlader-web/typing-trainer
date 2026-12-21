@@ -26,7 +26,7 @@
  * now, because changing how the page looks is the first thing people try.
  */
 
-import type { CSSProperties, Ref } from 'react'
+import { useState, type CSSProperties, type Ref } from 'react'
 import { ChartColumn, History, Keyboard, Settings } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 
@@ -97,7 +97,18 @@ export const TopBar = ({
   const signedIn = account.status === 'signed-in' ? account.account : null
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const selected = pageIndex(pathname)
+  // The marker moves the moment a tab is pressed, not when the new page has
+  // finished drawing. The page change is rendered in the background (React
+  // keeps the old page up until the new one is ready), so following the
+  // address alone left the marker sitting on the old tab for that time, which
+  // read as the bar not listening. Once the address changes, it leads again.
+  const [pressed, setPressed] = useState<{ readonly from: string; readonly index: number } | null>(null)
+  // Forgotten as soon as any page arrives, so coming back to this page later,
+  // by Back for instance, shows the page's own tab and not the one pressed here.
+  // Done while rendering rather than in an effect, as React recommends for
+  // state that follows a changed value: no extra frame with the stale tab.
+  if (pressed !== null && pressed.from !== pathname) setPressed(null)
+  const selected = pressed !== null && pressed.from === pathname ? pressed.index : pageIndex(pathname)
   const theme = useSettingsStore((state) =>
     themeById(themeIdFromStored(state.preferences.theme) ?? DEFAULT_THEME_ID),
   )
@@ -122,8 +133,10 @@ export const TopBar = ({
             tone={theme.scheme}
             accent={theme.colors.accent}
             ambient={false}
-            onChange={(_index, item) => {
-              if (item.href !== undefined) void navigate(item.href)
+            onChange={(index, item) => {
+              if (item.href === undefined) return
+              setPressed({ from: pathname, index })
+              void navigate(item.href)
             }}
           />
 

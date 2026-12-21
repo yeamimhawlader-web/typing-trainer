@@ -34,8 +34,8 @@ import {
   SessionDetailPage,
   SettingsPage,
   StatisticsPage,
+  preloadPagesWhenIdle,
 } from '@app/pages.tsx'
-import { withPageCrossfade } from '@app/page-crossfade.ts'
 import { ROUTES } from '@app/routes.ts'
 import { GGLayout } from '@features/gg-ui/layout/GGLayout.tsx'
 import { historyStore } from '@features/history/state/history.store.ts'
@@ -72,5 +72,11 @@ export const routeConfig: RouteObject[] = [
   },
 ]
 
-// A change of page fades from one into the other (app/page-crossfade.ts).
-export const createAppRouter = () => withPageCrossfade(createBrowserRouter(routeConfig))
+// A change of page fades the new page in under a still top bar
+// (features/gg-ui/layout/page-fade.ts), and every page's code is fetched in the
+// background once the site has opened (app/pages.tsx).
+export const createAppRouter = () => {
+  const router = createBrowserRouter(routeConfig)
+  preloadPagesWhenIdle()
+  return router
+}

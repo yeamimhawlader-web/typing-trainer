@@ -54,6 +54,7 @@ import { BranchTreesContext, createBranchTrees } from '../components/Unfold/bran
 import { UnfoldMemoryContext } from '../components/Unfold/unfold-memory.ts'
 import { ThemePanel } from '../components/ThemePanel/ThemePanel.tsx'
 import { TopBar } from '../components/TopBar/TopBar.tsx'
+import { asksForLessMotion, fadeInPage, fadesBetween } from './page-fade.ts'
 import { applyTheme, removeTheme, switchTheme } from '../themes/apply-theme.ts'
 import { createTypingFocus, TypingFocusContext } from './typing-focus.ts'
 import { DEFAULT_THEME_ID, themeById, themeIdFromStored, type GGThemeId } from '../themes/themes.ts'
@@ -103,8 +104,28 @@ const useTopOfNewPage = (): void => {
   )
 }
 
+/**
+ * The new page fades in under a top bar that stays still (see page-fade.ts).
+ *
+ * Run before paint, on the commit that puts the new page on screen, so its
+ * first frame is already the start of the fade rather than a flash of it at
+ * full strength.
+ */
+const usePageFadeIn = (main: { readonly current: HTMLElement | null }): void => {
+  const { pathname } = useLocation()
+  const shown = useRef(pathname)
+
+  useLayoutEffect(() => {
+    const from = shown.current
+    shown.current = pathname
+    if (fadesBetween(from, pathname, asksForLessMotion())) fadeInPage(main.current)
+  }, [main, pathname])
+}
+
 export const GGLayout = () => {
   useTopOfNewPage()
+  const mainRef = useRef<HTMLElement>(null)
+  usePageFadeIn(mainRef)
   // Signed in, this browser and the account are brought level here: on arrival,
   // on signing in, and whenever the tab is looked at again. Signed out, and in
   // a build with no account service, it does nothing at all.
@@ -206,7 +227,7 @@ export const GGLayout = () => {
 
           <TopBar themesOpen={themesOpen} onOpenThemes={() => setThemesOpen(true)} themesButtonRef={themesButton} />
 
-          <main id={MAIN_ID} tabIndex={-1} className={styles.main}>
+          <main ref={mainRef} id={MAIN_ID} tabIndex={-1} className={styles.main}>
             {/*
              * Pages arrive a chunk at a time (app/router.tsx). Nothing stands
              * in for one while it is on its way: the bar, the theme and the
