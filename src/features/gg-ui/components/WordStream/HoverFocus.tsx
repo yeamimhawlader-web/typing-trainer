@@ -31,7 +31,7 @@
  * sees a focus cut short. See `hover-layers.ts`.
  */
 
-import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import type { TypingEngine } from '@core/engine'
 import type { CharacterState } from '@core/types'
@@ -65,6 +65,25 @@ const hideWord = (element: HTMLElement): (() => void) => {
     const remaining = (hiders.get(element) ?? 1) - 1
     hiders.set(element, remaining)
     if (remaining <= 0) element.style.visibility = ''
+  }
+}
+
+/**
+ * Shows every word in the text that is hidden without a layer standing in for
+ * it: a guard, so that whatever leaves a word hidden, it is never left
+ * hidden. A word was seen missing from the start of a line, gone for the rest
+ * of the test, after a focus had ended; nothing in a test reproduced it, so
+ * rather than trust every path that shows a word again, this checks.
+ *
+ * Cheap enough to run at every word: it looks only at words marked hidden,
+ * which is at most the one or two that are focused.
+ */
+const showStrayWords = (root: HTMLElement, standing: ReadonlySet<number>): void => {
+  for (const element of root.querySelectorAll<HTMLElement>('[data-word][style*="visibility"]')) {
+    if (element.style.visibility !== 'hidden') continue
+    if (standing.has(Number(element.dataset.word))) continue
+    hiders.delete(element)
+    element.style.visibility = ''
   }
 }
 
@@ -319,6 +338,25 @@ export const HoverFocus = ({ engine, hover, view, cursor }: HoverFocusProps) => 
         if (event.type === 'reset' || event.type === 'started') layers.clear()
       }),
     [engine, layers],
+  )
+
+  // No word in the text stays hidden without a layer standing in for it:
+  // checked whenever the layers change and at the end of every word.
+  const standingRef = useRef<ReadonlySet<number>>(new Set())
+  const guard = useCallback(() => {
+    const root = status.current?.closest<HTMLElement>('[data-size]')
+    if (root !== null && root !== undefined) showStrayWords(root, standingRef.current)
+  }, [])
+  useLayoutEffect(() => {
+    standingRef.current = new Set(shown.filter((layer) => layer.stage !== 'pending').map((layer) => layer.wordIndex))
+    guard()
+  }, [guard, shown])
+  useEffect(
+    () =>
+      engine.on((event) => {
+        if (event.type === 'word-completed' || event.type === 'finished' || event.type === 'reset') guard()
+      }),
+    [engine, guard],
   )
 
   // The stream's own caret is hidden while the focused word has one.
