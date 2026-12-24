@@ -1,18 +1,18 @@
 /**
  * Where the typist types. Glass, of the one material the chrome is made of.
  *
- * ## One word wide
+ * ## Not drawn
  *
- * The field holds one word — it echoes the word being typed and starts over on
- * a space — so it is sized for one word rather than for the page. It was a page
- * wide and two lines tall for a long while, which made the brightest,
- * hardest-edged thing on a screen that is otherwise stepping back the largest
- * thing on it as well, repeating what the words above already show. Now it is a
- * line, centred under them, and the words are what the screen is about.
+ * The field is focused and hears every key, but it is not shown. The words
+ * above are the one place typing shows: their colours and the caret say what
+ * was typed and where. It used to echo each letter again in a box of its own,
+ * in another face, under the words, which pulled a fast typist's eye off the
+ * line at every key. When it loses focus the typing screen says so, by
+ * dimming the words (GGTypingScreen.module.css), since a field nobody can see
+ * has no glow of its own to lose.
  *
- * What that costs is room for a sentence, so the placeholders are two words and
- * the sentence they used to carry is said under the field by the hint, and the
- * Caps Lock note moved from the corner of the field to beside it.
+ * The placeholders are still set, for anyone who reaches the field by screen
+ * reader; the hint under the words says the same thing to everyone else.
  *
  * GG.Typing's input adapter. It turns what arrives in the field into the typing
  * session's commands — `inputKey`, `deleteWord`, `restart` — and does nothing

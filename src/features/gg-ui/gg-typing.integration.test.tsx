@@ -837,7 +837,9 @@ describe('GG.Typing on the real typing session', () => {
       complete()
       await screen.findByRole('button', { name: 'Try again' })
 
-      expect(screen.getByText(/for the next test/)).toBeInTheDocument()
+      // Once, on the result: the hint under the words goes with the words.
+      expect(screen.getByText(/for a new test/)).toBeInTheDocument()
+      expect(screen.queryByText(/for the next test/)).toBeNull()
     })
   })
 
