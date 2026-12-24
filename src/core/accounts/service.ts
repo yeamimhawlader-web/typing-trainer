@@ -77,6 +77,7 @@ export const createUnavailableAccountService = (): AccountService => ({
   signInWithEmail: () => Promise.resolve(),
   signInWithGoogle: () => Promise.resolve(),
   signOut: () => Promise.resolve(),
+  deleteAccount: () => Promise.resolve(),
 })
 
 export const createAccountService = (
@@ -148,6 +149,22 @@ export const createAccountService = (
       const { error } = await client.auth.signOut()
       if (error !== null) throw new Error(error.message)
       // signOut fires the subscription above, which settles the state.
+    },
+
+    deleteAccount: async () => {
+      const client = await arriving
+      // Done by the database itself (docs/supabase-setup.sql): the key in the
+      // page cannot delete a sign-in, and must never be able to. The function
+      // takes no argument, so there is no id to change to somebody else's.
+      const { error } = await client.rpc('delete_my_account')
+      if (error !== null) throw new Error(error.message)
+
+      // From here the account is gone, so nothing below may report a failure.
+      // Only this browser's sign-in is forgotten: there is no account left for
+      // the others to be signed out of, and each finds that out on its own.
+      const { error: lingering } = await client.auth.signOut({ scope: 'local' })
+      if (lingering !== null) console.warn('[accounts] the deleted account left a sign-in behind', lingering)
+      settle({ status: 'signed-out' })
     },
   }
 }

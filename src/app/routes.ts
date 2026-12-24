@@ -13,6 +13,8 @@ export const ROUTES = {
   /** Pattern for the router; build real paths with `sessionDetailPath`. */
   sessionDetail: '/history/:sessionId',
   settings: '/settings',
+  /** What is kept, where, and how to be rid of it. Public: Google reads it too. */
+  privacy: '/privacy',
   /** Pattern for the router; build real paths with `drillPath`. */
   drill: '/drill/:sequence',
   /**

@@ -17,7 +17,9 @@
  */
 
 import { useCallback, useRef, useState } from 'react'
+import { Link } from 'react-router'
 
+import { ROUTES } from '@app/routes.ts'
 import { appConfig } from '@config/app.config.ts'
 import {
   packStored,
@@ -126,10 +128,11 @@ export const DataTransferSettings = () => {
 
       <p className={styles.hint}>
         Everything you have typed here — your history, the words you keep getting
-        wrong, your settings and sounds — is kept in this browser and nowhere
-        else. Clearing this browser&rsquo;s data would take it with it, and
-        another computer has never had it. A copy is one file you keep, and it
-        can be put back here or anywhere else the site runs.
+        wrong, your settings and sounds — is kept in this browser, and nowhere
+        else unless you sign in. Clearing this browser&rsquo;s data would take it
+        with it. A copy is one file you keep, and it can be put back here or
+        anywhere else the site runs. <Link to={ROUTES.privacy}>Privacy</Link> says
+        what an account keeps.
       </p>
 
       {stage.step === 'asking' && (

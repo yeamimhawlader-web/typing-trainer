@@ -13,6 +13,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # The types have to describe the Node the checks run on, which is 24 (see
+      # ci.yml). Newer ones would let code through that 24 cannot run. Raise the
+      # two together.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       # A patch or minor bump of anything: the uninteresting majority.
       routine:

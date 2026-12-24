@@ -47,6 +47,7 @@
   "exclude": [
     "src/styles/**/*.test.ts",
     "src/config/environment-documented.test.ts",
-    "src/config/every-test-runs.test.ts"
+    "src/config/every-test-runs.test.ts",
+    "src/config/link-preview.test.ts"
   ]
 }

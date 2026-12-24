@@ -8,7 +8,7 @@
 
 import '@testing-library/jest-dom/vitest'
 
-import { cleanup, configure } from '@testing-library/react'
+import { cleanup, configure, getConfig } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
 /**
@@ -28,6 +28,36 @@ import { afterEach } from 'vitest'
  * since otherwise it would sit here for the whole five seconds.
  */
 configure({ asyncUtilTimeout: 5_000 })
+
+/**
+ * A wait ends when the screen is working, not when it is drawn.
+ *
+ * React draws a screen first and runs its effects a moment later, and effects
+ * are where the typing field starts listening. `findBy…` answers the instant
+ * the words are on the page, so about one time in twelve a test began typing in
+ * between: every key landed on a field nobody was listening to, and the test
+ * then waited five seconds for a result that could not come. It looked like
+ * slowness, which is why raising the timeout above never cured it.
+ *
+ * So each wait also lets the work React has already queued run before it hands
+ * back. React queues it with `setImmediate` here, and a turn taken the same way
+ * afterwards comes after it. Taken now, before a test can put a fake clock in
+ * its place. A person cannot type into a gap this size, so this is the tests
+ * being made as slow as a hand, not a fault being hidden.
+ */
+const { setImmediate: nextTurn } = globalThis as unknown as { setImmediate: (run: () => void) => void }
+const { asyncWrapper } = getConfig()
+
+configure({
+  asyncWrapper: (wait) =>
+    asyncWrapper(async () => {
+      const found = await wait()
+      await new Promise<void>((resolve) => {
+        nextTurn(resolve)
+      })
+      return found
+    }),
+})
 
 afterEach(() => {
   cleanup()

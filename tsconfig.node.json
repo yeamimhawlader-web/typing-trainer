@@ -32,6 +32,7 @@
     "src/styles/**/*.test.ts",
     /* These read the source tree, .env.example and vite.config.ts off disk. */
     "src/config/environment-documented.test.ts",
-    "src/config/every-test-runs.test.ts"
+    "src/config/every-test-runs.test.ts",
+    "src/config/link-preview.test.ts"
   ]
 }
