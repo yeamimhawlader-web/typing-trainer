@@ -1,5 +1,6 @@
 /**
- * The sticky note: shown at ten words, once per ten, and never during a test.
+ * The sticky note: an introduction before any word is kept, again at the first
+ * word, then once per ten, and never during a test.
  */
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -42,12 +43,31 @@ describe('the Golden Nuggets sticky note', () => {
   beforeEach(() => window.localStorage.clear())
   afterEach(cleanup)
 
-  it('is not there with fewer than ten words', async () => {
+  it('is there before any word is kept, saying what Golden Nuggets are', async () => {
     const service = createGoldenNuggetService(createMemoryAdapter())
-    await keep(service, 9)
     show(service)
 
-    await expect(screen.findByText(/Golden Nuggets!/u, undefined, { timeout: 300 })).rejects.toThrow()
+    expect(await screen.findByText(/three times and it is kept/u)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Okay' }))
+    expect(screen.queryByText(/three times and it is kept/u)).toBeNull()
+
+    // Put away, it stays away until a word is kept.
+    cleanup()
+    show(service)
+    await expect(screen.findByText(/Golden Nugget/u, undefined, { timeout: 300 })).rejects.toThrow()
+
+    cleanup()
+    await keep(service, 1)
+    show(service)
+    expect(await screen.findByText(/1 Golden Nugget!/u)).toBeTruthy()
+  })
+
+  it('appears before the first ten, with the count so far', async () => {
+    const service = createGoldenNuggetService(createMemoryAdapter())
+    await keep(service, 4)
+    show(service)
+
+    expect(await screen.findByText(/4 Golden Nuggets!/u)).toBeTruthy()
   })
 
   it('appears at ten, with a way to practise them', async () => {
@@ -74,6 +94,15 @@ describe('the Golden Nuggets sticky note', () => {
     await keep(service, 8, 12)
     show(service)
     expect(await screen.findByText(/20 Golden Nuggets!/u)).toBeTruthy()
+  })
+
+  it('still respects a ten put away before the introduction existed', async () => {
+    window.localStorage.setItem('gg.nugget-note.answered', '10')
+    const service = createGoldenNuggetService(createMemoryAdapter())
+    await keep(service, 15)
+    show(service)
+
+    await expect(screen.findByText(/Golden Nugget/u, undefined, { timeout: 300 })).rejects.toThrow()
   })
 
   it('steps aside when a test starts', async () => {

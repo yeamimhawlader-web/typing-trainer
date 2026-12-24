@@ -82,6 +82,13 @@ const DEFAULT_ITEMS: LiquidNavItem[] = [
 ]
 
 const PAD = 14 // canvas bleed around the pill, for shadows and ripples
+/** The longest stretch of time one frame's physics will catch up on. */
+const MAX_CATCH_UP_S = 0.1
+/** The physics' own step: small enough that the springs behave the same at 60Hz and 144Hz. */
+const PHYSICS_STEP_S = 1 / 120
+
+/** Device pixels per CSS pixel, as the canvas is drawn at: capped, so a 4K screen does not draw four times over. */
+const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2)
 
 /* ---------- styles ---------- */
 const NIMBUS_CSS = `
@@ -306,7 +313,10 @@ export function LiquidNavbar({
     if (s.glc) {
       const { gl: g, u } = s.glc
       const at = (name: string) => u[name] ?? null
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      // The scale of the buffer as it is, not as the screen now asks for: after
+      // a browser zoom the two differ until the canvas is resized, and drawing
+      // at the new ratio into the old buffer put the drop beside its page.
+      const dpr = g.drawingBufferWidth / (s.w + PAD * 2) || pixelRatio()
       g.viewport(0, 0, g.drawingBufferWidth, g.drawingBufferHeight)
       g.uniform2f(at("uRes"), s.w + PAD * 2, s.h + PAD * 2)
       g.uniform1f(at("uDpr"), dpr)
@@ -415,9 +425,16 @@ export function LiquidNavbar({
     if (s.raf) return
     s.last = performance.now()
     const tick = (now: number) => {
-      const dt = Math.min((now - s.last) / 1000, 1 / 30)
+      // All the time that passed, in small steps: a frame the browser was late
+      // with is caught up rather than dropped, so the drop never stalls and
+      // then lurches, and the springs feel the same at any refresh rate.
+      let left = Math.min((now - s.last) / 1000, MAX_CATCH_UP_S)
       s.last = now
-      step(dt, now)
+      while (left > 0) {
+        const dt = Math.min(left, PHYSICS_STEP_S)
+        step(dt, now)
+        left -= dt
+      }
       draw()
       const busy = s.moving || s.rips.length || s.sats.length || s.mouse.s > 0.01
       // ambient water keeps moving while visible; without it, or with reduced
@@ -459,7 +476,7 @@ export function LiquidNavbar({
     T.x = nx
     const cv = canvasRef.current
     if (cv) {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const dpr = pixelRatio()
       const W = s.w + PAD * 2, Hh = s.h + PAD * 2
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hh * dpr)) {
         cv.width = Math.round(W * dpr)
@@ -510,6 +527,24 @@ export function LiquidNavbar({
     })
     if (navRef.current) ro.observe(navRef.current)
     return () => ro.disconnect()
+  }, [])
+  // A browser zoom changes the pixel ratio and often nothing the observer above
+  // sees: the pill keeps its size in CSS pixels. Re-measured then too, so the
+  // canvas is redrawn at the new ratio, with the drop left where it is.
+  React.useEffect(() => {
+    let media: MediaQueryList | null = null
+    const onZoom = () => {
+      media?.removeEventListener("change", onZoom)
+      measureRef.current()
+      watch()
+    }
+    const watch = () => {
+      if (typeof window.matchMedia !== "function") return
+      media = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`)
+      media.addEventListener("change", onZoom)
+    }
+    watch()
+    return () => media?.removeEventListener("change", onZoom)
   }, [])
   // A new tone or a change of shimmer is drawn at once, not at the next tap.
   // oxlint-disable-next-line react/exhaustive-effect-dependencies
