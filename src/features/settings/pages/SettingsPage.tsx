@@ -245,6 +245,12 @@ export const SettingsPage = () => {
       <SoundEffectsSettings />
 
       <DataTransferSettings />
+
+      {/* Plain links to static pages: they open outside the application. */}
+      <p className={styles.hint}>
+        <a href="/terms.html">Terms of Service</a> · <a href="/privacy.html">Privacy</a> ·{' '}
+        <a href="/credits.html">Credits</a>
+      </p>
     </Page>
   )
 }
