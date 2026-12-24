@@ -6,15 +6,6 @@
 
 /* A piece of the page with rounded corners, not the page's full width. */
 .portal {
-  /* Liquid glass's rim (ARCHITECTURE.md), for the cue at the foot. */
-  --liquid-rim:
-    inset 2px 2px 0.5px -2px color-mix(in oklab, var(--color-text-primary) 80%, transparent),
-    inset -2px -2px 0.5px -2px color-mix(in oklab, var(--color-text-primary) 75%, transparent),
-    inset 1px 1px 1px -0.5px color-mix(in oklab, var(--color-text-primary) 45%, transparent),
-    inset -1px -1px 1px -0.5px color-mix(in oklab, var(--color-text-primary) 45%, transparent),
-    inset 0 0 3px 2px color-mix(in oklab, var(--color-text-primary) 8%, transparent),
-    0 2px 6px color-mix(in oklab, var(--color-text-primary) 8%, transparent);
-
   border-radius: var(--radius-xl);
   overflow: clip;
 }
@@ -45,21 +36,17 @@
 
 /* --- The opening frame ------------------------------------------------ */
 
-.title {
+/* Under the word: what it is for, and the way in. */
+.below {
   position: absolute;
-  inset: auto 24px calc(100% - var(--gp-word-top, 35%) + 28px);
-  margin: 0;
-  text-align: center;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
+  inset: calc(var(--gp-word-bottom, 50%) + 28px) 24px auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
 }
 
 .support {
-  position: absolute;
-  inset: calc(var(--gp-word-bottom, 50%) + 28px) 24px auto;
   margin: 0;
   text-align: center;
   font-size: var(--font-size-lg);
@@ -67,9 +54,8 @@
 }
 
 /*
- * The foot of the opening: the way on, said plainly and kept in sight, because
- * a screen filled by a word says nothing about what is under it. The arrow
- * nods — until the page is asked to hold still.
+ * The foot of the opening: a quiet note that there is more below, for anyone
+ * who wants to see it before they start.
  */
 .portal :global([data-gp-caption]) {
   inset: auto 0 clamp(20px, 5vh, 44px);
@@ -79,47 +65,16 @@
   font-size: var(--font-size-sm);
 }
 
+/* The scroll is said once, quietly, by the link: the button above is the way in. */
 .portal :global([data-gp-hint]) {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: none;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-full);
-  background-color: color-mix(in oklab, var(--color-bg-raised) 70%, transparent);
-  box-shadow: var(--liquid-rim);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary);
-}
-
-.portal :global([data-gp-hint])::after {
-  content: '↓';
-  animation: nod 1.8s var(--ease-standard) infinite;
+  display: none;
 }
 
 .portal :global([data-gp-enter]) {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-full);
-  box-shadow: var(--liquid-rim);
   color: var(--color-text-secondary);
-}
-
-@keyframes nod {
-  0%,
-  70%,
-  100% {
-    transform: translateY(0);
-  }
-
-  35% {
-    transform: translateY(4px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .portal :global([data-gp-hint])::after {
-    animation: none;
-  }
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+  text-underline-offset: 0.25em;
 }
 
 /* --- Inside ------------------------------------------------------------- */

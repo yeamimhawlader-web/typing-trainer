@@ -15,9 +15,12 @@
  * introduction above the words. What is left there is simply less, and a flex
  * item never shrinks below what is in it.
  *
- * The result panel is deliberately outside this block. Finishing a test then
- * adds to the bottom of the page instead of re-centring the block and pulling
- * the words out from under the eyes of someone about to read their score.
+ * When a test ends, its result takes the words' place in this block rather
+ * than being added under them: the finished words, the field and the hint
+ * have nothing left to say, and leaving them up pushed the score, the thing
+ * everyone looks at, half off the bottom of the window. The field stays in
+ * the page and keeps its focus, so the key that starts the next test still
+ * reaches it; only its look is put away.
  */
 .typing {
   display: flex;
@@ -29,6 +32,44 @@
 
 .stream {
   margin: 0 0 28px;
+}
+
+.typing[data-finished] {
+  justify-content: flex-start;
+}
+
+.typing[data-finished] > .stream,
+.typing[data-finished] > .nuggets {
+  display: none;
+}
+
+/*
+ * The field is not drawn (InputField.module.css), so it cannot show that it has
+ * lost focus. The words do instead: they dim, and the note under them says how
+ * to come back. Only before and during a test, never over a result.
+ */
+.stream {
+  transition: opacity var(--gg-duration-focus) var(--gg-ease-out);
+}
+
+.focusNote {
+  display: none;
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: var(--gg-text-control);
+  color: var(--gg-muted);
+}
+
+.typing:not([data-finished]):not(:has(.field :focus)) > .stream {
+  opacity: 0.4;
+}
+
+.typing:not([data-finished]):not(:has(.field :focus)) > .focusNote {
+  display: block;
+}
+
+.typing:not([data-finished]):not(:has(.field :focus)) > .hint {
+  display: none;
 }
 
 /* Under the field, on the field's centre line. The hint is the application's
@@ -99,7 +140,7 @@
    application's own and carries its own reading width, so it is centred by its
    margins rather than by being made narrower here. */
 .result {
-  margin-top: 24px;
+  margin-top: 0;
   animation: result-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -108,7 +149,7 @@
  * people look at most, and a panel this size arriving in one frame read as a
  * pop. Only opacity and transform move, which the browser animates off the main
  * thread — so it is as smooth on a slow laptop as a fast one, in every browser —
- * and it moves itself only: the words above it stay exactly where they are.
+ * and it moves itself only, so nothing around it is pushed about.
  */
 @keyframes result-rise {
   from {

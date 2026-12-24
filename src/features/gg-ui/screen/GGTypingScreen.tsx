@@ -437,6 +437,9 @@ export const GGTypingScreen = ({
     focusInput()
   }
 
+  // The result stands where the words were, from the moment it is built.
+  const finished = lastSession !== null
+
   return (
     <>
       {/* The trainer's heading is on the page, in its opening; elsewhere it is for assistive technology. */}
@@ -500,8 +503,9 @@ export const GGTypingScreen = ({
       {syllable && <SyllableIntro engine={engine} />}
 
       {/* The words, what is typed into them and the line under both: one block,
-          centred in the room the chrome leaves (GGTypingScreen.module.css). */}
-      <div className={styles.typing}>
+          centred in the room the chrome leaves (GGTypingScreen.module.css).
+          When a test ends, its result takes the words' place in that block. */}
+      <div className={styles.typing} data-finished={finished ? '' : undefined}>
         <div className={styles.stream}>
           <WordStream
             engine={engine}
@@ -517,12 +521,26 @@ export const GGTypingScreen = ({
           />
         </div>
 
-        <InputField ref={input} engine={engine} inputKey={typeKey} deleteWord={removeWord} restart={restartTest} />
-
-        {/* Hover Mode's hint is guidance while typing, so only ordinary practice's steps back. */}
-        <div className={styles.hint} data-recede={hover === null ? '' : undefined}>
-          {hover === null ? <SessionHint engine={engine} /> : <HoverHint engine={engine} hover={hover} />}
+        {/* Kept, and kept focused, under the result: it is what hears the key
+            that starts the next test. Only its look is put away. */}
+        <div className={styles.field}>
+          <InputField ref={input} engine={engine} inputKey={typeKey} deleteWord={removeWord} restart={restartTest} />
         </div>
+
+        {/* Shown by CSS only while the field has lost focus. */}
+        {!finished && (
+          <p className={styles.focusNote} aria-hidden="true">
+            Click the words to keep typing.
+          </p>
+        )}
+
+        {/* Hover Mode's hint is guidance while typing, so only ordinary practice's
+            steps back. Once a test is over the result says which key carries on. */}
+        {!finished && (
+          <div className={styles.hint} data-recede={hover === null ? '' : undefined}>
+            {hover === null ? <SessionHint engine={engine} /> : <HoverHint engine={engine} hover={hover} />}
+          </div>
+        )}
 
         {hover !== null && (
           <p className={styles.nuggets} data-recede="">
@@ -544,27 +562,27 @@ export const GGTypingScreen = ({
         <p className={styles.touchNote}>
           Typing here needs a physical keyboard. On-screen keyboards are not supported.
         </p>
+
+        {lastSession !== null && (
+          <div className={styles.result}>
+            {rhythm !== null && <RhythmReading reading={rhythm} />}
+            <TestResult
+              session={lastSession}
+              saveState={saveState}
+              onTryAgain={restartTest}
+              sequences={resultSequences}
+              shape={resultShape}
+              drill={drillResult}
+              practicePath={PRACTICE_PATH}
+              personalBest={personalBest}
+            />
+          </div>
+        )}
       </div>
 
       <NuggetNote service={goldenNuggets} engine={engine} />
 
       <ResultAnnouncement session={lastSession} saveState={saveState} />
-
-      {lastSession !== null && (
-        <div className={styles.result}>
-          {rhythm !== null && <RhythmReading reading={rhythm} />}
-          <TestResult
-            session={lastSession}
-            saveState={saveState}
-            onTryAgain={restartTest}
-            sequences={resultSequences}
-            shape={resultShape}
-            drill={drillResult}
-            practicePath={PRACTICE_PATH}
-            personalBest={personalBest}
-          />
-        </div>
-      )}
     </>
   )
 }
