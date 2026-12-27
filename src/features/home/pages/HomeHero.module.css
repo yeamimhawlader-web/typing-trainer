@@ -19,6 +19,28 @@
   height: calc(100svh - var(--gg-bar-height, 64px) - 104px);
 }
 
+/*
+ * The same frame before the letters can be drawn: as tall, with the line and
+ * the button already standing where the portal will put them, so the word
+ * arrives above them and nothing on the page moves. The word's lower edge is
+ * worked out here as the portal works it out (glyph-portal.tsx): centred at 46%
+ * of the frame, 84% of its width at HOVER's proportions, or as tall as fits.
+ */
+.waiting {
+  min-height: 100svh;
+}
+
+.waitingFrame {
+  position: relative;
+  container-type: size;
+  height: calc(100svh - var(--gg-bar-height, 64px) - 104px);
+}
+
+.waitingFrame > .below {
+  --gp-word-height: min(84cqw / 4.737, 38cqh, max(24px, 108cqh - 232px));
+  --gp-word-bottom: calc(46cqh + var(--gp-word-height) / 2);
+}
+
 /* What the letters are windows onto: keycaps, under the ink colour. */
 .field {
   position: absolute;
@@ -39,7 +61,7 @@
 /* Under the word: what it is for, and the way in. */
 .below {
   position: absolute;
-  inset: calc(var(--gp-word-bottom, 50%) + 28px) 24px auto;
+  inset: calc(var(--gp-word-bottom, 50%) + 1.75 * var(--home-rem, 1rem)) 24px auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -84,7 +106,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-4);
-  width: min(100%, 64rem);
+  width: min(100%, 80 * var(--home-rem, 1rem));
   margin: auto;
 }
 
@@ -320,6 +342,16 @@
  * lands on.
  */
 @media (max-height: 52rem) {
+  /* The opening is short too: the button and the link under it draw apart. */
+  .below {
+    inset-block-start: calc(var(--gp-word-bottom, 50%) + 1.25rem);
+    gap: var(--space-3);
+  }
+
+  .portal :global([data-gp-caption]) {
+    inset-block-end: var(--space-2);
+  }
+
   .inside {
     gap: var(--space-3);
   }
@@ -341,6 +373,13 @@
   .insideStart {
     padding: var(--space-3) var(--space-6);
     font-size: var(--font-size-md);
+  }
+}
+
+/* Shorter still, there is room for the way in and nothing under it. */
+@media (max-height: 40rem) {
+  .portal :global([data-gp-caption]) {
+    display: none;
   }
 }
 

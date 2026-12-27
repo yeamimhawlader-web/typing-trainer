@@ -286,7 +286,9 @@ export default function GlyphPortal({
       art.setAttribute("viewBox", `0 0 ${W} ${H}`);
       if (fontDirty) { ready = readInk(); fontDirty = false; }
       if (!ready) return;
-      const wordHeight = hasFront && H < 480 ? Math.min(H * .38, Math.max(24, H - 264)) : H * .38;
+      // Under the word, a front composition keeps 116px: a line and a button.
+      // The word gives way only once that would run out of the frame.
+      const wordHeight = hasFront ? Math.min(H * .38, Math.max(24, 2 * (H * .54 - 116))) : H * .38;
       startScale = Math.min(W * 0.84 / bounds.width, wordHeight / bounds.height);
       // The whole viewport fits inside measured ink, even with the small camera bank.
       select(target);

@@ -42,7 +42,7 @@ export const HomePage = () => {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-fill>
       <HomeHero />
 
       <section className={styles.ways} aria-labelledby="ways-to-practise">
@@ -51,7 +51,7 @@ export const HomePage = () => {
         </h2>
         <p className={styles.waysLede}>Point at one to see what it is.</p>
         <div onClick={goInside} className={styles.list}>
-          <InteractiveListPreview items={WAYS_TO_PRACTISE} imageSize={0.95} />
+          <InteractiveListPreview items={WAYS_TO_PRACTISE} imageSize={0.95} imageUnit="var(--home-rem, 1rem)" />
         </div>
       </section>
 

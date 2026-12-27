@@ -146,6 +146,12 @@
   padding: 20px var(--gg-gutter) 48px;
 }
 
+/* A page that is looked at rather than read takes the whole window: the front page. */
+.main:has(> [data-fill]) {
+  width: 100%;
+  max-width: none;
+}
+
 @media (max-width: 520px) {
   .main {
     padding-top: 24px;

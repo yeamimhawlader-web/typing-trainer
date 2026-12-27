@@ -10,7 +10,7 @@
  * The portal measures the letters' ink, so it is mounted only once their face —
  * Inter at its heaviest — has loaded: mounted with a face still on its way, it
  * holds still for good rather than let the ink move under the camera. So until
- * then the same words stand still — the name, what it is, the way in — and if
+ * then the opening's line and button wait in the places they will keep, and if
  * the face fails, or is slow past a few seconds, the portal is set in a face
  * every computer has instead. Wherever the portal cannot run at all (no layout,
  * no font loading), the still words are the opening.
@@ -116,6 +116,26 @@ const StillHero = () => (
   </header>
 )
 
+/** The opening frame's own words, under the big one. */
+const Front = () => (
+  <>
+    <h1 className="visually-hidden">{appConfig.appName}</h1>
+    <div className={styles.below}>
+      <p className={styles.support}>Practise where your hands slow down.</p>
+      <Start />
+    </div>
+  </>
+)
+
+/** The opening frame while its face loads: everything but the word, in place. */
+const WaitingHero = () => (
+  <div className={styles.waiting}>
+    <div className={styles.waitingFrame}>
+      <Front />
+    </div>
+  </div>
+)
+
 export const HomeHero = () => {
   // The face, once it is ready to be measured; null until then.
   const [face, setFace] = useState<string | null>(null)
@@ -141,7 +161,8 @@ export const HomeHero = () => {
     }
   }, [canRun])
 
-  if (face === null || opening === 'direct') return <StillHero />
+  if (!canRun || opening === 'direct') return <StillHero />
+  if (face === null) return <WaitingHero />
 
   return (
     <GlyphPortal
@@ -162,13 +183,7 @@ export const HomeHero = () => {
       style={PORTAL_COLOURS}
       background={<div className={styles.field} style={{ '--hero-photo': `url("${INSIDE_PHOTO}")` } as CSSProperties} />}
       front={
-        <>
-          <h1 className="visually-hidden">{appConfig.appName}</h1>
-          <div className={styles.below}>
-            <p className={styles.support}>Practise where your hands slow down.</p>
-            <Start />
-          </div>
-        </>
+        <Front />
       }
     >
       <div className={styles.inside}>

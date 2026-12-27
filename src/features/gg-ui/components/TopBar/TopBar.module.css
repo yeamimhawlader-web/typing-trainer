@@ -17,8 +17,9 @@
   justify-content: space-between;
   gap: 1rem;
   height: 100%;
-  max-width: var(--gg-column);
-  margin-inline: auto;
+  /* The window's width on every page, not the column's: the front page fills
+     the window, and a bar that was wider there than elsewhere would move each
+     time a page was changed. */
   padding-inline: var(--gg-gutter);
 }
 

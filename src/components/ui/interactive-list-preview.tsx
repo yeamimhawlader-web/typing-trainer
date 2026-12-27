@@ -23,6 +23,8 @@ export interface InteractiveListPreviewProps {
   items?: InteractiveListItem[];
   /** Scale multiplier for the hover preview image. */
   imageSize?: number;
+  /** The CSS length the preview's size is counted in; a rem unless a page scales its own. */
+  imageUnit?: string;
   /** Preview image reveal / hide duration (seconds). */
   duration?: number;
   /** Highlight bar + row text transition smoothing (seconds). */
@@ -46,6 +48,8 @@ const DEFAULT_ITEMS: InteractiveListItem[] = [];
 const BASE_IMAGE_WIDTH_REM = 19.5;
 const BASE_IMAGE_HEIGHT_REM = 22.5;
 const IMAGE_OFFSET_MULTIPLIER = 20;
+/** Closer to the pointer than this, the picture is there: too small a step to see. */
+const SETTLED_PX = 0.05;
 const ACTIVE_ROW_TEXT_COLOR = "#000000";
 const INACTIVE_ROW_TEXT_COLOR = "#ffffff";
 const IMAGE_HIDDEN_CLIP_PATH = "inset(50%)";
@@ -70,6 +74,7 @@ function clampNumber(value: number, min: number, max: number, fallback: number) 
 export default function InteractiveListPreview({
   items = DEFAULT_ITEMS,
   imageSize = DEFAULT_IMAGE_SIZE,
+  imageUnit = "1rem",
   duration = DEFAULT_DURATION,
   smoothness = DEFAULT_SMOOTHNESS,
   lerp = DEFAULT_LERP,
@@ -87,6 +92,7 @@ export default function InteractiveListPreview({
   const zIndexRef = useRef(DEFAULT_IMAGE_Z_INDEX);
   const pointerTargetRef = useRef({ x: 0, y: 0 });
   const pointerCurrentRef = useRef({ x: 0, y: 0 });
+  const followRef = useRef<() => void>(() => {});
   const [isCoarsePointer, setIsCoarsePointer] = useState(false);
   const reduceMotionRef = useRef(
     typeof window !== "undefined" &&
@@ -131,30 +137,36 @@ export default function InteractiveListPreview({
   }, []);
 
   useEffect(() => {
-    let frameId: number;
+    // Frames are asked for only while the picture is catching up with the
+    // pointer. Left running, this wrote a style on every frame for as long as
+    // the page was open, whether or not anyone was near the list.
+    let frameId = 0;
 
     const tick = () => {
+      frameId = 0;
       const imageContainer = imageContainerRef.current;
+      if (!imageContainer || reduceMotionRef.current) return;
 
-      if (imageContainer && !reduceMotionRef.current) {
-        const current = pointerCurrentRef.current;
-        const target = pointerTargetRef.current;
+      const current = pointerCurrentRef.current;
+      const target = pointerTargetRef.current;
+      const arrived =
+        Math.abs(target.x - current.x) < SETTLED_PX && Math.abs(target.y - current.y) < SETTLED_PX;
 
-        current.x += (target.x - current.x) * safeLerp;
-        current.y += (target.y - current.y) * safeLerp;
+      current.x = arrived ? target.x : current.x + (target.x - current.x) * safeLerp;
+      current.y = arrived ? target.y : current.y + (target.y - current.y) * safeLerp;
+      gsap.set(imageContainer, { x: current.x, y: current.y });
 
-        gsap.set(imageContainer, {
-          x: current.x,
-          y: current.y,
-        });
-      }
-
-      frameId = requestAnimationFrame(tick);
+      if (!arrived) frameId = requestAnimationFrame(tick);
     };
 
-    frameId = requestAnimationFrame(tick);
+    followRef.current = () => {
+      if (frameId === 0) frameId = requestAnimationFrame(tick);
+    };
 
-    return () => cancelAnimationFrame(frameId);
+    return () => {
+      followRef.current = () => {};
+      cancelAnimationFrame(frameId);
+    };
   }, [safeLerp]);
 
   useEffect(() => {
@@ -375,6 +387,7 @@ export default function InteractiveListPreview({
     });
 
     pointerTargetRef.current = { x: 0, y: 0 };
+    followRef.current();
   };
 
   /** Focus leaving the list altogether is the keyboard's way of leaving it. */
@@ -397,6 +410,7 @@ export default function InteractiveListPreview({
       x: x * IMAGE_OFFSET_MULTIPLIER,
       y: y * IMAGE_OFFSET_MULTIPLIER,
     };
+    followRef.current();
   };
 
   return (
@@ -423,8 +437,8 @@ export default function InteractiveListPreview({
               ref={(element) => setImageRef(index, element)}
               className="invisible absolute left-[35%] top-1/2 h-90 w-78 -translate-y-1/2"
               style={{
-                width: `${BASE_IMAGE_WIDTH_REM * safeImageSize}rem`,
-                height: `${BASE_IMAGE_HEIGHT_REM * safeImageSize}rem`,
+                width: `calc(${BASE_IMAGE_WIDTH_REM * safeImageSize} * ${imageUnit})`,
+                height: `calc(${BASE_IMAGE_HEIGHT_REM * safeImageSize} * ${imageUnit})`,
                 willChange: "clip-path, opacity",
                 zIndex: DEFAULT_IMAGE_Z_INDEX,
               }}
