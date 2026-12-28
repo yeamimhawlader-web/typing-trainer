@@ -90,6 +90,16 @@ export const VOCABULARIES = ['normal', 'advanced'] as const
 export type Vocabulary = (typeof VOCABULARIES)[number]
 
 /**
+ * How long a quote the Quotes mode deals.
+ *
+ * - `any`: whichever comes next.
+ * - `short`, `medium`, `long`: only quotes of that length. Where one ends and
+ *   the next begins is in `core/text/quote-length.ts`.
+ */
+export const QUOTE_LENGTHS = ['any', 'short', 'medium', 'long'] as const
+export type QuoteLength = (typeof QUOTE_LENGTHS)[number]
+
+/**
  * How the front page opens.
  *
  * - `portal`: through the letters. The name fills the screen and scrolling
@@ -142,6 +152,8 @@ export interface UserPreferences {
   readonly streamFont: StreamFont
   /** Whether ordinary practice is the most frequent words or a wider vocabulary. */
   readonly vocabulary: Vocabulary
+  /** How long a quote the Quotes mode deals. */
+  readonly quoteLength: QuoteLength
   /** Whether practice ends on a word count or on the clock. */
   readonly practiceMode: PracticeMode
   /**

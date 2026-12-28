@@ -16,6 +16,7 @@ const DEFAULTS: UserPreferences = {
   textSize: 'sm',
   streamFont: 'slab',
   vocabulary: 'normal',
+  quoteLength: 'any',
   hoverDifficulty: 'standard',
   // Office Desk, the default preset: its pack, and its recordings as configured.
   sound: 'thock',
@@ -73,6 +74,7 @@ describe('settings store', () => {
       textSize: 'lg',
       streamFont: 'serif',
       vocabulary: 'advanced',
+      quoteLength: 'medium',
       hoverDifficulty: 'tired',
       lineScroll: 'instant',
       caret: 'block',
@@ -96,6 +98,7 @@ describe('settings store', () => {
       textSize: 'lg',
       streamFont: 'serif',
       vocabulary: 'advanced',
+      quoteLength: 'medium',
       hoverDifficulty: 'tired',
       lineScroll: 'instant',
       caret: 'block',
@@ -217,6 +220,7 @@ describe('settings store', () => {
     await store.getState().setPunctuation(true)
     await store.getState().setStreamFont('sans')
     await store.getState().setVocabulary('advanced')
+    await store.getState().setQuoteLength('long')
     await store.getState().setLineScroll('instant')
     await store.getState().setCaret('block')
     await store.getState().setSoundSample('space', 'decision34')
@@ -229,6 +233,7 @@ describe('settings store', () => {
       textSize: 'xs',
       streamFont: 'sans',
       vocabulary: 'advanced',
+      quoteLength: 'long',
       hoverDifficulty: 'tired',
       sound: 'cream',
       soundVolume: 55,
@@ -295,6 +300,18 @@ describe('settings store', () => {
 
     expect(reloaded.getState().preferences.streamFont).toBe('mono')
     expect(reloaded.getState().preferences.vocabulary).toBe('advanced')
+  })
+
+  it('remembers how long a quote to deal, and refuses a length it does not know', async () => {
+    await createSettingsStore(adapter).getState().setQuoteLength('short')
+    const reloaded = createSettingsStore(adapter)
+    await reloaded.getState().hydrate()
+    expect(reloaded.getState().preferences.quoteLength).toBe('short')
+
+    await adapter.write(STORAGE_KEYS.preferences, { quoteLength: 'endless' })
+    const mended = createSettingsStore(adapter)
+    await mended.getState().hydrate()
+    expect(mended.getState().preferences.quoteLength).toBe('any')
   })
 
   it('remembers the pace chosen across a reload', async () => {

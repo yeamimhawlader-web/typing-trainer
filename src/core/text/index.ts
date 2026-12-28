@@ -2,8 +2,8 @@
  * Practice text — public entry point.
  *
  * The typing screen asks a `TextProvider` for a target and knows nothing about
- * where the words came from. Adding quotes, pasted text or adaptive material
- * later means adding a provider, not editing the typing screen.
+ * where the words came from. Adding another kind of material later means adding
+ * a provider, not editing the typing screen.
  */
 
 export type { TextProvider, TextRequest } from './types.ts'
@@ -27,6 +27,13 @@ export {
   SYLLABLE_WORDS_PROVIDER_ID,
 } from './providers/syllable-words.provider.ts'
 export type { SyllableWordsProviderOptions } from './providers/syllable-words.provider.ts'
+
+// The quotes and their provider are left out on purpose, and imported by path
+// (`providers/quotes.provider.ts`): named here, they would be downloaded with
+// every typing screen rather than with the one that deals them.
+export type { Quote } from './quotes.ts'
+export { QUOTE_BAND_WORDS, quoteBandOf } from './quote-length.ts'
+export type { QuoteBand } from './quote-length.ts'
 
 export { createWordText } from './generator.ts'
 export { DRESS_RULES, dressWords, numberWord } from './dress.ts'

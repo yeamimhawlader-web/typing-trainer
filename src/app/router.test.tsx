@@ -10,6 +10,8 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
+import { QUOTES } from '@core/text/quotes.ts'
+
 import { routeConfig } from './router.tsx'
 import { ROUTES } from './routes.ts'
 
@@ -62,6 +64,17 @@ describe('application routes', () => {
     expect(screen.getByRole('link', { name: 'Hover Typing' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
     expect(document.title).toBe('Typing Test · Hover Typing')
+  })
+
+  it('renders the Quotes mode, with who wrote the words on screen', async () => {
+    renderAt(ROUTES.ggQuotes)
+
+    const words = await screen.findByRole('region', { name: 'Words to type' })
+    expect(screen.getByRole('heading', { level: 1, name: 'Quotes' })).toBeInTheDocument()
+    expect(document.title).toBe('Quotes · Hover Typing')
+    const quote = QUOTES.find(({ text }) => text.replaceAll(' ', '') === words.textContent?.replaceAll(/\s/gu, ''))
+    expect(quote).toBeDefined()
+    expect(screen.getByText(quote?.work ?? '')).toBeInTheDocument()
   })
 
   it('renders a GG.Typing drill beneath it', async () => {

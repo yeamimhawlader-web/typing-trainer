@@ -72,6 +72,19 @@
   display: none;
 }
 
+/* Who wrote the quote. It sits closer to the words than the hint does, being
+   about them, and steps back with the chrome while they are typed. */
+.source {
+  margin: -8px 0 20px;
+  text-align: center;
+  font-size: var(--gg-text-control);
+  color: var(--gg-muted);
+}
+
+.typing[data-finished] > .source {
+  margin-block-start: 0;
+}
+
 /* Under the field, on the field's centre line. The hint is the application's
    own, and carries a reading width of its own, so it is centred as a block
    rather than only as text. */

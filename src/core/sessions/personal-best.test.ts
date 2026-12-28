@@ -49,6 +49,14 @@ describe('personal best', () => {
     expect(personalBestOf(finished, [finished])).toBeNull()
   })
 
+  it('measures a quote against quotes of its kind of length, however many words each has', () => {
+    const quote = { mode: 'quote' as const }
+    const words = (count: number) => Array.from({ length: count }, () => 'word').join(' ')
+    expect(personalBestOf(test(80, quote, words(9)), [test(70, quote, words(12)), test(200, quote, words(40))]))
+      .toEqual({ previousWpm: 70 })
+    expect(personalBestOf(test(80, quote, words(9)), [test(70, {}, words(9))])).toBeNull()
+  })
+
   it('compares only tests of the same length, difficulty, language and mode', () => {
     const fast = 200
     expect(personalBestOf(test(80), [test(fast, {}, 'one two three four')])).toBeNull()

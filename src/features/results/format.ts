@@ -88,6 +88,8 @@ const SOURCE_LABELS: Record<string, string> = {
   'advanced-words': 'Advanced words',
   'syllable-words': 'Common words, in syllables',
   'golden-nuggets': 'Golden Nuggets',
+  quotes: 'Quotes',
+  'your-text': 'Your text',
 }
 
 /** Falls back to the raw id so a source added later still reads sensibly. */

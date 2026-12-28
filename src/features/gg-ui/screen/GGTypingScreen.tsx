@@ -36,6 +36,11 @@
  * of it. The engine, the keys, the score and the save are ordinary practice's;
  * the test is saved as the Syllable Trainer so it can be told apart.
  *
+ * ## Quotes
+ *
+ * The same screen over real sentences. The page brings them (GGQuotesPage), the
+ * test is saved as a quote, and who wrote it is said under the words.
+ *
  * ## Focus while typing
  *
  * From the first key of a test to its end, the shell's chrome steps back (see
@@ -64,14 +69,14 @@ import { goldenNuggetService, type GoldenNuggetService } from '@core/nuggets'
 import { DEFAULT_SESSION_CONTEXT, difficultyOf, sessionService } from '@core/sessions'
 import { paceFor } from '@core/statistics'
 import { layoutSyllables, readRhythm, type RhythmReading as Reading } from '@core/syllables'
-import { createCommonWordsProvider, createSyllableWordsProvider } from '@core/text'
-import type { HoverDifficulty, PaceChoice, Timestamp } from '@core/types'
+import { createCommonWordsProvider, createSyllableWordsProvider, type Quote } from '@core/text'
+import type { HoverDifficulty, PaceChoice, QuoteLength, Timestamp } from '@core/types'
 import { useSyncAfterSave } from '@features/accounts'
 import { createHoverController, keepAfterThreeStrikes, keepTroublesomeWords, newTestId, recordGoldenNuggets } from '@features/ggtyping'
 
 import { flyNugget } from '../components/NuggetFlight/nugget-flight.ts'
 import { NuggetNote } from '../components/NuggetNote/NuggetNote.tsx'
-import { createTimedMode, createTimedSyllableMode, SYLLABLE_MODE } from '@features/typing'
+import { createTimedMode, createTimedSyllableMode, QUOTE_MODE, SYLLABLE_MODE } from '@features/typing'
 import { useSettingsStore } from '@features/settings/state/settings.store.ts'
 import { playHoverSounds, playIdleSound, playTypingSounds, presetChoice, presetMatching, sampleChoicesFromStored, useSound } from '@features/sound'
 import {
@@ -113,6 +118,12 @@ export interface GGTypingScreenProps extends Omit<TypingScreenOptions, 'training
    * not a choice and the length control is not offered.
    */
   readonly fixedText?: boolean
+  /** The Quotes mode: how long a quote it deals, and who wrote the one on screen. */
+  readonly quotes?: {
+    readonly length: QuoteLength
+    readonly onLength: (length: QuoteLength) => void
+    readonly sourceOf: (text: string) => Quote | null
+  }
 }
 
 export const GGTypingScreen = ({
@@ -123,6 +134,7 @@ export const GGTypingScreen = ({
   goldenNuggets = goldenNuggetService,
   hoverDescription = 'Target mistakes and repeat them',
   fixedText = false,
+  quotes,
   ...options
 }: GGTypingScreenProps) => {
   const [hover] = useState(() => (mode === 'hover' ? createHoverController({ difficulty: hoverDifficulty }) : null))
@@ -152,8 +164,10 @@ export const GGTypingScreen = ({
           ? { mode: 'syllable' as const, hooks: timedMode ?? SYLLABLE_MODE }
           : timedMode !== null
             ? { mode: 'time' as const, hooks: timedMode }
-            : undefined,
-    [hover, syllable, timedMode],
+            : mode === 'quotes'
+              ? { mode: 'quote' as const, hooks: QUOTE_MODE }
+              : undefined,
+    [hover, mode, syllable, timedMode],
   )
   /*
    * Punctuation and numbers dress ordinary practice's words — words or time,
@@ -182,7 +196,7 @@ export const GGTypingScreen = ({
     provider: options.provider ?? syllableProvider ?? dressedProvider,
     training,
     difficulty: difficultyOf({ punctuation, numbers }),
-    textKey: `${punctuation ? 'p' : ''}${numbers ? 'n' : ''}${vocabulary === 'advanced' ? 'a' : ''}`,
+    textKey: `${punctuation ? 'p' : ''}${numbers ? 'n' : ''}${vocabulary === 'advanced' ? 'a' : ''}${quotes?.length ?? ''}`,
   })
   const {
     engine,
@@ -208,6 +222,7 @@ export const GGTypingScreen = ({
   useSyncAfterSave(saveState === 'saved' ? (lastSession?.id ?? null) : null)
 
   const wordTotal = useMemo(() => computeWordRanges(toCharacters(target.text)).length, [target])
+  const quote = useMemo(() => quotes?.sourceOf(target.text) ?? null, [quotes, target])
   // Where every word's syllables are: worked out once per text, never per key.
   const syllables = useMemo(() => (syllable ? layoutSyllables(target.text) : undefined), [syllable, target])
 
@@ -493,6 +508,7 @@ export const GGTypingScreen = ({
                 }
               : null
           }
+          quotes={quotes ?? null}
           pace={paceChoice}
           onPaceChange={changePace}
           paceTargets={paceTargets}
@@ -520,6 +536,14 @@ export const GGTypingScreen = ({
             caret={caret}
           />
         </div>
+
+        {/* Under the words, and over the result when that takes their place. */}
+        {quote !== null && (
+          <p className={styles.source} data-recede="">
+            {quote.author}, <cite>{quote.work}</cite>
+            {quote.translator !== undefined && `, translated by ${quote.translator}`}
+          </p>
+        )}
 
         {/* Kept, and kept focused, under the result: it is what hears the key
             that starts the next test. Only its look is put away. */}

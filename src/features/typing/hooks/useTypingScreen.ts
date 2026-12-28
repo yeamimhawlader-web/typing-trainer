@@ -64,10 +64,10 @@ export interface TypingScreenOptions {
   /** The remembered practice length, for ordinary practice. */
   readonly wordCountPreference?: WordCountPreference | undefined
   /**
-   * A training mode running on the ordinary text, such as Hover Mode: the mode
+   * A mode of its own running on the ordinary text, such as Hover Mode: the mode
    * the test is saved as, and the hooks it takes part through.
    */
-  readonly training?: { readonly mode: 'hover' | 'time' | 'syllable'; readonly hooks: SessionModeHooks } | undefined
+  readonly training?: { readonly mode: 'hover' | 'time' | 'syllable' | 'quote'; readonly hooks: SessionModeHooks } | undefined
   /** How the text is dressed, recorded with the test. Normal when absent. */
   readonly difficulty?: SessionDifficulty | undefined
   /**

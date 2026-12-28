@@ -22,6 +22,8 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   streamFont: 'slab',
   // The frequent words: where every typist starts.
   vocabulary: 'normal',
+  // Whichever quote comes next: a mix of lengths, as real typing is.
+  quoteLength: 'any',
   // The least persistent: a word is repeated for one cycle and let go.
   hoverDifficulty: 'standard',
   // Office Desk, the plainest recorded preset, from the first keystroke: a real

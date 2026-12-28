@@ -12,6 +12,7 @@ describe('which moves between pages fade', () => {
 
   it('leaves the typing screens the mode selector moves between to their own motion', () => {
     expect(fadesBetween('/gg', '/gg/hover', false)).toBe(false)
+    expect(fadesBetween('/gg', '/gg/quotes', false)).toBe(false)
     expect(fadesBetween('/gg/hover', '/gg/syllables', false)).toBe(false)
     expect(fadesBetween('/gg/syllables', '/gg', false)).toBe(false)
     expect(fadesBetween('/gg/hover', '/gg/hover/nuggets', false)).toBe(false)

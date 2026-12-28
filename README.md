@@ -23,6 +23,11 @@ drill from real words containing that transition, then reports how it went
 against your baseline and whether the difference is within your normal
 variation.
 
+Practice is common words by default, and there are other things to type: Quotes,
+which deals real sentences from public-domain books with their capitals and
+commas; texts of your own; and the two high speed trainers, Hover Mode and the
+Syllable Trainer.
+
 All of it is an experiment and says so. One test is far too thin a sample,
 which is why the cross-session analysis exists; and one drill cannot tell a
 lasting improvement from a good five minutes, which is why its result is two

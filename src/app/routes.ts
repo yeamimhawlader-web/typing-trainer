@@ -20,6 +20,8 @@ export const ROUTES = {
    * application layout. Practice at the root, drills beneath it.
    */
   gg: '/gg',
+  /** GG.Typing Quotes: real sentences, typed as they were written. */
+  ggQuotes: '/gg/quotes',
   /** GG.Typing Hover Mode: a mistake focuses its word for repetition. */
   ggHover: '/gg/hover',
   /** GG.Typing Syllable Trainer: long words typed as syllables, in rhythm. */

@@ -44,6 +44,7 @@ const page = (load: () => Promise<Record<string, unknown>>, name: string) => {
 
 export const HomePage = page(() => import('@features/home/pages/HomePage.tsx'), 'HomePage')
 export const GGPracticePage = page(() => import('@features/gg-ui/pages/GGPracticePage.tsx'), 'GGPracticePage')
+export const GGQuotesPage = page(() => import('@features/gg-ui/pages/GGQuotesPage.tsx'), 'GGQuotesPage')
 export const GGHoverPage = page(() => import('@features/gg-ui/pages/GGHoverPage.tsx'), 'GGHoverPage')
 export const GGNuggetPracticePage = page(
   () => import('@features/gg-ui/pages/GGNuggetPracticePage.tsx'),

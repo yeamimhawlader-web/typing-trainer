@@ -40,9 +40,10 @@ import { useUnfold } from '../Unfold/useUnfold.ts'
 
 import styles from './HoverSelector.module.css'
 
-export type GGMode = 'standard' | 'hover' | 'syllable' | 'library'
+export type GGMode = 'standard' | 'quotes' | 'hover' | 'syllable' | 'library'
 
 const STANDARD_DESCRIPTION = 'Words, typed straight through'
+const QUOTES_DESCRIPTION = 'Real sentences, typed as they were written'
 const HOVER_DESCRIPTION = 'Target mistakes and repeat them'
 const SYLLABLE_DESCRIPTION = 'Train long words as rhythm, not as one block'
 const LIBRARY_DESCRIPTION = 'Quotes, goals, and the words you actually use'
@@ -131,6 +132,15 @@ export const HoverSelector = ({ mode, difficulty, onDifficultyChange }: HoverSel
           label="Standard"
           description={STANDARD_DESCRIPTION}
           current={mode === 'standard'}
+          onClick={pressOther}
+        />
+
+        {/* Real sentences, for the typing people do all day. */}
+        <PillLink
+          to={ROUTES.ggQuotes}
+          label="Quotes"
+          description={QUOTES_DESCRIPTION}
+          current={mode === 'quotes'}
           onClick={pressOther}
         />
 

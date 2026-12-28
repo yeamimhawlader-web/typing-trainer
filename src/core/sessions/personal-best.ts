@@ -5,7 +5,9 @@
  * 15 seconds is not 60, and punctuation slows everyone down. So a test is only
  * measured against earlier tests with the same mode, the same length — word
  * count, or seconds for a timed test — the same difficulty and the same
- * language.
+ * language. Quotes come in every number of words, so theirs is the kind of
+ * length they are, short, medium or long: counted exactly, a quote would
+ * hardly ever have another to be measured against.
  *
  * Training modes never count. A drill's lopsided text, Hover Mode's repeated
  * words and the Syllable Trainer are shaped on purpose, so their speeds say
@@ -15,6 +17,8 @@
  * beat, and a celebration on someone's first ever test would mean nothing.
  */
 
+// The rule itself, not the text module's entry point: a leaf with no imports to bring.
+import { quoteBandOf } from '@core/text/quote-length.ts'
 import type { Wpm } from '@core/types'
 
 import { isTrainingMode, type TypingSession } from './types.ts'
@@ -27,12 +31,17 @@ export interface PersonalBest {
 /** Words in a test's text, counted the way the text was made: separated by spaces. */
 const wordsIn = (text: string): number => text.split(' ').filter((word) => word.length > 0).length
 
+const lengthOf = ({ context, text }: TypingSession): string => {
+  if (context.mode === 'time') return `${context.durationSeconds ?? 0}s`
+  if (context.mode === 'words') return `${wordsIn(text)}w`
+  return context.mode === 'quote' ? quoteBandOf(wordsIn(text)) : ''
+}
+
 /** What a test has to share with another for their speeds to be compared. Null when it never counts. */
 export const personalBestKind = (session: TypingSession): string | null => {
-  const { mode, difficulty, language, durationSeconds } = session.context
+  const { mode, difficulty, language } = session.context
   if (session.status !== 'completed' || isTrainingMode(mode)) return null
-  const length = mode === 'time' ? `${durationSeconds ?? 0}s` : mode === 'words' ? `${wordsIn(session.text)}w` : ''
-  return [mode, length, difficulty, language].join('|')
+  return [mode, lengthOf(session), difficulty, language].join('|')
 }
 
 /**

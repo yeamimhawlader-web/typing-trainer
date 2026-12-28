@@ -25,6 +25,14 @@ export const WAYS_TO_PRACTISE: InteractiveListItem[] = [
     href: ROUTES.gg,
   },
   {
+    client: 'Quotes',
+    platform: 'Real typing',
+    services: 'Sentences from books, commas and all',
+    // The Hover Mode photograph, close in on the quote key.
+    img: photo('photo-1595225476474-87563907a212-quote'),
+    href: ROUTES.ggQuotes,
+  },
+  {
     client: 'Hover Mode',
     platform: 'High speed trainer',
     services: 'A missed word repeats until it clears',
