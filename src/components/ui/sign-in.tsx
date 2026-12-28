@@ -158,6 +158,14 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                 ? 'First time? The same link signs you up. There is nothing else to fill in.'
                 : <>New to our platform? <a href="#" onClick={(e) => { e.preventDefault(); onCreateAccount?.(); }} className="text-primary hover:underline transition-colors">Create Account</a></>}
             </p>
+
+            {/* Plain links to static pages: they open outside the application. */}
+            <p className="animate-element animate-delay-900 text-center text-xs text-muted-foreground">
+              By continuing you agree to the{' '}
+              <a href="/terms.html" className="text-primary hover:underline transition-colors">Terms of Service</a>
+              {' '}and{' '}
+              <a href="/privacy.html" className="text-primary hover:underline transition-colors">Privacy</a> page.
+            </p>
           </div>
         </div>
       </section>
