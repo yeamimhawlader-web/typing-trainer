@@ -211,6 +211,25 @@ The shell puts a new page back at the top before paint (`useTopOfNewPage`), and
 leaves going back alone — the position restored there is the one the typist
 asked for.
 
+### Quotes
+
+`/gg/quotes` deals real sentences, typed as they were written: the capitals,
+commas, apostrophes and speech marks of ordinary typing. It is a provider
+(`quotes.provider.ts`) over a list (`quotes.ts`), on the same screen as
+everything else.
+
+- **Every quote was cut from the book it is in,** in the Project Gutenberg
+  edition, never written from memory. Only the characters no keyboard has were
+  changed. `quotes.test.ts` refuses a quote that cannot be typed, and checking
+  the words is by going back to the book.
+- **They are dealt, not drawn.** A shuffled pack is gone through before anything
+  comes round again, because the second time through a sentence is memory.
+- **A length is a kind, not a number.** A quote is as long as it is, so the
+  choice is short, medium or long (`quote-length.ts`), and a finished quote is
+  measured against earlier quotes of the same kind. Saved with the mode `quote`,
+  which the model had reserved, they are ordinary typing: averages, pace and
+  slow key pairs count them.
+
 ### Your own texts
 
 A quote, the goals someone reads every morning, the rules they hold themselves
@@ -264,7 +283,8 @@ distortion layer follows the rim's shape rather than a square's.
 
 ### The front page opens through a letter
 
-The front page's opening is a Glyph Portal (`src/components/ui/glyph-portal.tsx`):
+The front page's opening is a Glyph Portal (`src/components/ui/glyph-portal.tsx`),
+the whole window from edge to edge with the top bar over it:
 HOVER, set large in Inter Black, is a window onto keycaps, and scrolling flies
 into one of its letters until the page is inside it — what the application is
 for, and the way to start. Pointing at a letter first chooses the one to go in by.
@@ -1756,8 +1776,8 @@ is accurate from the moment it appears.
 ### Text comes from a provider
 
 The typing screen asks a `TextProvider` for a target and knows nothing about
-where the words came from. One provider exists — random common words. Quotes,
-pasted text, generated and adaptive material are additions behind the same call.
+where the words came from: common words, real quotes, the typist's own texts,
+their Golden Nuggets and the drills are all additions behind the same call.
 
 `provide` is synchronous, unlike the persistence layer. A provider that needs to
 load a corpus loads it when constructed, which keeps the loading concern at the

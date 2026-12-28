@@ -403,6 +403,8 @@ describe('Golden Nuggets practice', () => {
     await keep('because')
     await renderAt(ROUTES.ggHoverNuggets)
     await screen.findByRole('region', { name: 'Words to type' })
+    // The field takes focus once it is listening; a key before that is lost.
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Type the words above' })).toHaveFocus())
 
     typeText(stream().textContent ?? '')
 

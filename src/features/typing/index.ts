@@ -36,6 +36,7 @@ export {
   TIME_OPTIONS,
   wordsForTime,
 } from './modes/timed.ts'
+export { QUOTE_MODE } from './modes/quote.ts'
 export { createTimedSyllableMode, SYLLABLE_MODE } from './modes/syllable.ts'
 export type { TimeOption } from './modes/timed.ts'
 

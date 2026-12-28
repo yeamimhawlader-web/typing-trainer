@@ -1,8 +1,47 @@
-/* The page's rhythm, as the shared page frame keeps it: one column, well spaced. */
+/*
+ * The page's rhythm, as the shared page frame keeps it: one column, well spaced.
+ *
+ * ## It grows with the window
+ *
+ * Every other page is read or worked on, and keeps the shell's column. This one
+ * is looked at, so it takes the whole window (data-fill, GGLayout.module.css)
+ * and everything on it grows to suit: --home-rem stands in for a rem, and the
+ * sizes the page is set in are the same steps as everywhere else, counted in it.
+ *
+ * It is a plain rem up to a 1440px window, so nothing changes on a laptop, and
+ * about 1.4 of one at 2560. Half of it stays a rem so that zooming the browser
+ * in still makes the words larger; and the height has a say, so a very wide,
+ * short window does not get type that pushes the way in off the screen.
+ */
 .page {
+  --home-rem: max(1rem, min(0.5rem + 0.556vw, 0.5rem + 1.15vh));
+
+  --font-size-sm: calc(0.875 * var(--home-rem));
+  --font-size-md: var(--home-rem);
+  --font-size-lg: calc(1.25 * var(--home-rem));
+  --font-size-xl: calc(1.563 * var(--home-rem));
+  --font-size-2xl: calc(1.953 * var(--home-rem));
+  --font-size-3xl: calc(2.441 * var(--home-rem));
+
+  --space-1: calc(0.25 * var(--home-rem));
+  --space-2: calc(0.5 * var(--home-rem));
+  --space-3: calc(0.75 * var(--home-rem));
+  --space-4: var(--home-rem);
+  --space-5: calc(1.25 * var(--home-rem));
+  --space-6: calc(1.5 * var(--home-rem));
+  --space-8: calc(2 * var(--home-rem));
+  --space-10: calc(2.5 * var(--home-rem));
+  --space-12: calc(3 * var(--home-rem));
+  --space-16: calc(4 * var(--home-rem));
+
+  /* The same two, as Tailwind names them: the glass button and the list. */
+  --spacing: calc(0.25 * var(--home-rem));
+  --text-sm: calc(0.875 * var(--home-rem));
+
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
+  font-size: var(--font-size-md);
 }
 
 /* --- The close ---------------------------------------------------------

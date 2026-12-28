@@ -18,6 +18,9 @@ import type { TypingEngine, Unsubscribe } from '@core/engine'
 import { createMistakeTally, type GoldenNuggetService } from '@core/nuggets'
 import type { LanguageCode } from '@core/sessions'
 
+/** The marks round a word in a sentence: its comma, its speech marks. An apostrophe inside it stays. */
+const MARKS_ROUND_A_WORD = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu
+
 export interface WordMistakeOptions {
   readonly language: LanguageCode
   /** The test the mistakes happened in, so a test is counted once. */
@@ -53,7 +56,9 @@ export const keepTroublesomeWords = (
     const word = words.find((range) => keystroke.index >= range.start && keystroke.index < range.end)
     if (word === undefined) return
 
-    const crossed = tally.note(word.text)
+    // "raft," and "raft" are one word, and the word is what is worth keeping. A
+    // dash standing on its own leaves nothing, which the tally ignores.
+    const crossed = tally.note(word.text.replaceAll(MARKS_ROUND_A_WORD, ''))
     if (crossed === null) return
 
     // One write, for the one moment the word crossed the line.

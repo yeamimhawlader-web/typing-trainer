@@ -26,6 +26,7 @@ import { createTelemetryServiceOver, type TelemetryService } from '@core/telemet
 import type { TextProvider, TextRequest } from '@core/text'
 import { createSettingsStore, settingsStore } from '@features/settings/state/settings.store.ts'
 
+import { typeOnceListening } from '../../test/type-once-listening.ts'
 import { GGLayout } from './layout/GGLayout.tsx'
 import { GGDrillPage } from './pages/GGDrillPage.tsx'
 import { GGPracticePage } from './pages/GGPracticePage.tsx'
@@ -837,7 +838,9 @@ describe('GG.Typing on the real typing session', () => {
       complete()
       await screen.findByRole('button', { name: 'Try again' })
 
-      expect(screen.getByText(/for the next test/)).toBeInTheDocument()
+      // Once, on the result: the hint under the words goes with the words.
+      expect(screen.getByText(/for a new test/)).toBeInTheDocument()
+      expect(screen.queryByText(/for the next test/)).toBeNull()
     })
   })
 
@@ -1114,7 +1117,7 @@ describe('a GG.Typing drill', () => {
   it('records a drill for the sequence, with telemetry, and shows its comparison', async () => {
     await openDrill('in')
 
-    typeText(drillText())
+    await typeOnceListening(drillText(), stream, typeText)
 
     expect(await screen.findByRole('heading', { name: /drill result/i })).toBeInTheDocument()
     await waitFor(async () => {
@@ -1134,7 +1137,7 @@ describe('a GG.Typing drill', () => {
 
   it('leads back to GG.Typing practice', async () => {
     await openDrill('in')
-    typeText(drillText())
+    await typeOnceListening(drillText(), stream, typeText)
     await screen.findByRole('heading', { name: /drill result/i })
 
     expect(screen.getByRole('link', { name: /back to practice/i })).toHaveAttribute('href', '/gg')

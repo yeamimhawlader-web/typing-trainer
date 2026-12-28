@@ -35,6 +35,7 @@ import { createTelemetryServiceOver, type TelemetryService } from '@core/telemet
 import { GGLayout } from '@features/gg-ui'
 import { settingsStore } from '@features/settings/state/settings.store.ts'
 
+import { typeOnceListening } from '../../test/type-once-listening.ts'
 import { LibraryPage } from './pages/LibraryPage.tsx'
 import { LibraryPracticePage } from './pages/LibraryPracticePage.tsx'
 
@@ -215,7 +216,7 @@ describe('practising your own text', () => {
     expect(stream().textContent).toBe(passage)
     expect(screen.getByRole('link', { name: /Your texts/ })).toHaveAttribute('aria-current', 'page')
 
-    typeText(passage)
+    await typeOnceListening(passage, stream, typeText)
 
     await waitFor(async () => {
       expect(await sessions.getAll()).toHaveLength(1)

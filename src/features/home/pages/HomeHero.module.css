@@ -4,28 +4,41 @@
  * are where HOVER's ink begins and ends.
  */
 
-/* A piece of the page with rounded corners, not the page's full width. */
-.portal {
-  /* Liquid glass's rim (ARCHITECTURE.md), for the cue at the foot. */
-  --liquid-rim:
-    inset 2px 2px 0.5px -2px color-mix(in oklab, var(--color-text-primary) 80%, transparent),
-    inset -2px -2px 0.5px -2px color-mix(in oklab, var(--color-text-primary) 75%, transparent),
-    inset 1px 1px 1px -0.5px color-mix(in oklab, var(--color-text-primary) 45%, transparent),
-    inset -1px -1px 1px -0.5px color-mix(in oklab, var(--color-text-primary) 45%, transparent),
-    inset 0 0 3px 2px color-mix(in oklab, var(--color-text-primary) 8%, transparent),
-    0 2px 6px color-mix(in oklab, var(--color-text-primary) 8%, transparent);
-
-  border-radius: var(--radius-xl);
-  overflow: clip;
+/*
+ * The whole window: edge to edge, from the very top, with the bar over it. The
+ * margins take back what the page frame keeps clear on each side and above
+ * (GGLayout.module.css). Anything less is a picture frame, and the camera has
+ * to end up inside the letter, not looking at a box with a letter in it.
+ *
+ * The portal is as tall as its own probe, which is the window (glyph-portal.tsx).
+ * That there is more below is said by the link at its foot.
+ */
+.portal,
+.waiting {
+  margin-inline: calc(-1 * var(--gg-gutter, 0px));
+  margin-block-start: calc(-1 * (var(--gg-bar-height, 60px) + var(--gg-page-top, 20px)));
 }
 
 /*
- * The opening is as tall as the screen under the top bar, less a little: the
- * head of what follows shows below it, which is what says there is more. The
- * portal measures this probe to decide its own height (glyph-portal.tsx).
+ * The same frame before the letters can be drawn: as tall, with the line and
+ * the button already standing where the portal will put them, so the word
+ * arrives above them and nothing on the page moves. The word's lower edge is
+ * worked out here as the portal works it out (glyph-portal.tsx): centred at 46%
+ * of the frame, 84% of its width at HOVER's proportions, or as tall as fits.
  */
-.portal > :global([data-gp-viewport]) {
-  height: calc(100svh - var(--gg-bar-height, 64px) - 104px);
+.waiting {
+  min-height: 100svh;
+}
+
+.waitingFrame {
+  position: relative;
+  container-type: size;
+  height: 100svh;
+}
+
+.waitingFrame > .below {
+  --gp-word-height: min(84cqw / 4.737, 38cqh, max(24px, 108cqh - 232px));
+  --gp-word-bottom: calc(46cqh + var(--gp-word-height) / 2);
 }
 
 /* What the letters are windows onto: keycaps, under the ink colour. */
@@ -45,21 +58,17 @@
 
 /* --- The opening frame ------------------------------------------------ */
 
-.title {
+/* Under the word: what it is for, and the way in. */
+.below {
   position: absolute;
-  inset: auto 24px calc(100% - var(--gp-word-top, 35%) + 28px);
-  margin: 0;
-  text-align: center;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
+  inset: calc(var(--gp-word-bottom, 50%) + 1.75 * var(--home-rem, 1rem)) 24px auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
 }
 
 .support {
-  position: absolute;
-  inset: calc(var(--gp-word-bottom, 50%) + 28px) 24px auto;
   margin: 0;
   text-align: center;
   font-size: var(--font-size-lg);
@@ -67,9 +76,8 @@
 }
 
 /*
- * The foot of the opening: the way on, said plainly and kept in sight, because
- * a screen filled by a word says nothing about what is under it. The arrow
- * nods — until the page is asked to hold still.
+ * The foot of the opening: a quiet note that there is more below, for anyone
+ * who wants to see it before they start.
  */
 .portal :global([data-gp-caption]) {
   inset: auto 0 clamp(20px, 5vh, 44px);
@@ -79,47 +87,16 @@
   font-size: var(--font-size-sm);
 }
 
+/* The scroll is said once, quietly, by the link: the button above is the way in. */
 .portal :global([data-gp-hint]) {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: none;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-full);
-  background-color: color-mix(in oklab, var(--color-bg-raised) 70%, transparent);
-  box-shadow: var(--liquid-rim);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary);
-}
-
-.portal :global([data-gp-hint])::after {
-  content: '↓';
-  animation: nod 1.8s var(--ease-standard) infinite;
+  display: none;
 }
 
 .portal :global([data-gp-enter]) {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-full);
-  box-shadow: var(--liquid-rim);
   color: var(--color-text-secondary);
-}
-
-@keyframes nod {
-  0%,
-  70%,
-  100% {
-    transform: translateY(0);
-  }
-
-  35% {
-    transform: translateY(4px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .portal :global([data-gp-hint])::after {
-    animation: none;
-  }
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+  text-underline-offset: 0.25em;
 }
 
 /* --- Inside ------------------------------------------------------------- */
@@ -129,7 +106,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-4);
-  width: min(100%, 64rem);
+  width: min(100%, 80 * var(--home-rem, 1rem));
   margin: auto;
 }
 
@@ -365,6 +342,16 @@
  * lands on.
  */
 @media (max-height: 52rem) {
+  /* The opening is short too: the button and the link under it draw apart. */
+  .below {
+    inset-block-start: calc(var(--gp-word-bottom, 50%) + 1.25rem);
+    gap: var(--space-3);
+  }
+
+  .portal :global([data-gp-caption]) {
+    inset-block-end: var(--space-2);
+  }
+
   .inside {
     gap: var(--space-3);
   }
@@ -386,6 +373,13 @@
   .insideStart {
     padding: var(--space-3) var(--space-6);
     font-size: var(--font-size-md);
+  }
+}
+
+/* Shorter still, there is room for the way in and nothing under it. */
+@media (max-height: 30rem) {
+  .portal :global([data-gp-caption]) {
+    display: none;
   }
 }
 

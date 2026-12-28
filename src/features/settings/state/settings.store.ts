@@ -25,6 +25,7 @@ import {
   PACE_CHOICES,
   PRACTICE_MODES,
   PRACTICE_WORD_COUNTS,
+  QUOTE_LENGTHS,
   STREAM_FONTS,
   TEXT_SIZES,
   VOCABULARIES,
@@ -37,6 +38,7 @@ import {
   type PaceChoice,
   type PracticeMode,
   type PracticeWordCount,
+  type QuoteLength,
   type SoundPreference,
   type StreamFont,
   type TextSize,
@@ -66,6 +68,7 @@ export interface SettingsState {
   readonly setTextSize: (size: TextSize) => Promise<void>
   readonly setStreamFont: (font: StreamFont) => Promise<void>
   readonly setVocabulary: (vocabulary: Vocabulary) => Promise<void>
+  readonly setQuoteLength: (quoteLength: QuoteLength) => Promise<void>
   readonly setHoverDifficulty: (difficulty: HoverDifficulty) => Promise<void>
   /**
    * Off, a pack, or a preset (`preset:<id>`). A preset is the pack under it and
@@ -104,6 +107,7 @@ const validPreferences = (stored: unknown): Partial<UserPreferences> => {
     textSize?: TextSize
     streamFont?: StreamFont
     vocabulary?: Vocabulary
+    quoteLength?: QuoteLength
     hoverDifficulty?: HoverDifficulty
     sound?: SoundPreference
     soundVolume?: number
@@ -139,6 +143,9 @@ const validPreferences = (stored: unknown): Partial<UserPreferences> => {
 
   const vocabulary = VOCABULARIES.find((option) => option === record['vocabulary'])
   if (vocabulary !== undefined) result.vocabulary = vocabulary
+
+  const quoteLength = QUOTE_LENGTHS.find((option) => option === record['quoteLength'])
+  if (quoteLength !== undefined) result.quoteLength = quoteLength
 
   const difficulty = HOVER_DIFFICULTIES.find((option) => option === record['hoverDifficulty'])
   if (difficulty !== undefined) result.hoverDifficulty = difficulty
@@ -254,6 +261,8 @@ export const createSettingsStore = (
       setStreamFont: (streamFont) => persist({ ...get().preferences, streamFont }),
 
       setVocabulary: (vocabulary) => persist({ ...get().preferences, vocabulary }),
+
+      setQuoteLength: (quoteLength) => persist({ ...get().preferences, quoteLength }),
 
       setHoverDifficulty: (hoverDifficulty) => persist({ ...get().preferences, hoverDifficulty }),
 

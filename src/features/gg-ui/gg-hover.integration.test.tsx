@@ -386,6 +386,28 @@ describe('Hover Mode on the GG.Typing screen', () => {
   })
 
   describe('the end of a focus, and of a test', () => {
+    it('never leaves a word hidden without a focus standing in for it', async () => {
+      // A word was seen gone from the start of a line for the rest of a test.
+      // Whatever hides one, the next word typed shows it again.
+      await openHover('standard')
+      const stray = wordElement(2) as HTMLElement
+      stray.style.visibility = 'hidden'
+
+      typeText('alpha ')
+
+      expect(stray.style.visibility).toBe('')
+      expect(layers()).toEqual([])
+    })
+
+    it('keeps the focused word hidden while its layer stands in for it', async () => {
+      await openHover('standard')
+      typeText('alpxa ')
+      await settle()
+
+      expect(layer()).toHaveAttribute('data-stage', 'repeating')
+      expect(wordElement(0)?.style.visibility).toBe('hidden')
+    })
+
     it('clears Hover Mode on restart, keeping nothing in Golden Nuggets', async () => {
       await openHover('tired')
       typeText('alpxa xlpha alp')

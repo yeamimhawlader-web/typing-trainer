@@ -10,7 +10,7 @@
  * The portal measures the letters' ink, so it is mounted only once their face —
  * Inter at its heaviest — has loaded: mounted with a face still on its way, it
  * holds still for good rather than let the ink move under the camera. So until
- * then the same words stand still — the name, what it is, the way in — and if
+ * then the opening's line and button wait in the places they will keep, and if
  * the face fails, or is slow past a few seconds, the portal is set in a face
  * every computer has instead. Wherever the portal cannot run at all (no layout,
  * no font loading), the still words are the opening.
@@ -18,19 +18,17 @@
  * Colours are the page's own tokens, the portal's two swapped: the letters are
  * windows onto the ink colour, and inside, the page is ink with paper for text.
  *
- * ## No way in from the opening frame
+ * ## The way in is on the opening frame
  *
- * There is no button on the first screen. A button there is the whole page:
- * everyone presses it, nobody scrolls, and what the application actually does
- * is never seen. So the opening says the name and what it is for, and the way
- * on is the scroll — which arrives inside, where Hover Mode, the Syllable
- * Trainer and Golden Nuggets are named and the way in is waiting.
- *
- * Nobody is trapped by that. The top bar goes straight to a test from any
- * page; the foot of the opening keeps a plain link inside, which is also the
- * escape for a keyboard; and anyone who would rather not see it again can turn
- * the opening off in settings, which is what `opening: 'direct'` is — the same
- * still hero as a browser that cannot run the portal.
+ * The first screen says the name, what it is for, and has the one button that
+ * starts a test, so nobody has to guess that scrolling is the way on. The
+ * scroll is still there for anyone who wants to see what is inside first, and
+ * the foot of the opening says so quietly; it is also the keyboard's way
+ * inside. The name is said once, by the word itself: the page's heading is
+ * kept for screen readers only rather than printed again above it. Anyone who
+ * would rather not see the opening again can turn it off in settings, which is
+ * what `opening: 'direct'` is: the same still hero as a browser that cannot
+ * run the portal.
  */
 
 import { useEffect, useState, type CSSProperties } from 'react'
@@ -118,6 +116,26 @@ const StillHero = () => (
   </header>
 )
 
+/** The opening frame's own words, under the big one. */
+const Front = () => (
+  <>
+    <h1 className="visually-hidden">{appConfig.appName}</h1>
+    <div className={styles.below}>
+      <p className={styles.support}>Practise where your hands slow down.</p>
+      <Start />
+    </div>
+  </>
+)
+
+/** The opening frame while its face loads: everything but the word, in place. */
+const WaitingHero = () => (
+  <div className={styles.waiting}>
+    <div className={styles.waitingFrame}>
+      <Front />
+    </div>
+  </div>
+)
+
 export const HomeHero = () => {
   // The face, once it is ready to be measured; null until then.
   const [face, setFace] = useState<string | null>(null)
@@ -143,7 +161,8 @@ export const HomeHero = () => {
     }
   }, [canRun])
 
-  if (face === null || opening === 'direct') return <StillHero />
+  if (!canRun || opening === 'direct') return <StillHero />
+  if (face === null) return <WaitingHero />
 
   return (
     <GlyphPortal
@@ -159,15 +178,12 @@ export const HomeHero = () => {
        * the opening for the life of the page.
        */
       watchFrames={false}
-      enterLabel="Skip inside"
+      enterLabel="Or scroll to see how it works"
       className={styles.portal ?? ''}
       style={PORTAL_COLOURS}
       background={<div className={styles.field} style={{ '--hero-photo': `url("${INSIDE_PHOTO}")` } as CSSProperties} />}
       front={
-        <>
-          <h1 className={styles.title}>{appConfig.appName}</h1>
-          <p className={styles.support}>Practise where your hands slow down.</p>
-        </>
+        <Front />
       }
     >
       <div className={styles.inside}>

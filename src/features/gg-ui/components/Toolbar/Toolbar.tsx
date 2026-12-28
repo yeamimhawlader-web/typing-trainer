@@ -23,6 +23,9 @@
  * different text would make its before-and-after comparison meaningless. So the
  * shape is not offered for one.
  *
+ * A quote is as long as it is, so the Quotes mode chooses a kind of length
+ * instead: any, short, medium or long.
+ *
  * Pace and Sound are the same shape of control as the mode: glass nodes that
  * unfold, into the speeds a pace caret can keep and the keyboards to type on.
  * All three are branch trees of one control, and the toolbar is where they are
@@ -31,12 +34,15 @@
  */
 
 import type { PaceTargets } from '@core/statistics'
+import { QUOTE_BAND_WORDS } from '@core/text'
 import {
+  QUOTE_LENGTHS,
   VOCABULARIES,
   type HoverDifficulty,
   type PaceChoice,
   type PracticeMode,
   type PracticeWordCount,
+  type QuoteLength,
   type Vocabulary,
 } from '@core/types'
 import type { SoundPreference } from '@features/sound'
@@ -61,6 +67,25 @@ const VOCABULARY_OPTIONS: readonly PillOption<Vocabulary>[] = VOCABULARIES.map((
   value: vocabulary,
   label: VOCABULARY_NAMES[vocabulary],
   accessibleLabel: VOCABULARY_DESCRIPTIONS[vocabulary],
+}))
+
+const QUOTE_LENGTH_NAMES: Readonly<Record<QuoteLength, string>> = {
+  any: 'Any',
+  short: 'Short',
+  medium: 'Medium',
+  long: 'Long',
+}
+const QUOTE_LENGTH_DESCRIPTIONS: Readonly<Record<QuoteLength, string>> = {
+  any: 'Any length',
+  short: `Short: up to ${QUOTE_BAND_WORDS.short} words`,
+  medium: `Medium: up to ${QUOTE_BAND_WORDS.medium} words`,
+  long: `Long: more than ${QUOTE_BAND_WORDS.medium} words`,
+}
+
+const QUOTE_LENGTH_OPTIONS: readonly PillOption<QuoteLength>[] = QUOTE_LENGTHS.map((length) => ({
+  value: length,
+  label: QUOTE_LENGTH_NAMES[length],
+  accessibleLabel: QUOTE_LENGTH_DESCRIPTIONS[length],
 }))
 
 export type { GGMode }
@@ -102,6 +127,11 @@ export interface ToolbarProps {
     readonly vocabulary: Vocabulary
     readonly onVocabulary: (vocabulary: Vocabulary) => void
   } | null
+  /** How long a quote the Quotes mode deals. Null in every other mode. */
+  readonly quotes?: {
+    readonly length: QuoteLength
+    readonly onLength: (length: QuoteLength) => void
+  } | null
   /** The pace caret: which of the typist's speeds, what those speeds are, and the one kept now. */
   readonly pace: PaceChoice
   readonly onPaceChange: (pace: PaceChoice) => void
@@ -121,6 +151,7 @@ export const Toolbar = ({
   paceTargets,
   paceWpm,
   dress = null,
+  quotes = null,
 }: ToolbarProps) => (
   <BranchTreesScope>
   <div className={styles.toolbar}>
@@ -140,6 +171,18 @@ export const Toolbar = ({
             timeOffered={shape.timeOffered ?? true}
           />
         </>
+      )}
+
+      {quotes !== null && (
+        <ControlField label="Length">
+          <PillGroup
+            name="gg-quote-length"
+            label="Quote length"
+            options={QUOTE_LENGTH_OPTIONS}
+            value={quotes.length}
+            onChange={quotes.onLength}
+          />
+        </ControlField>
       )}
 
       {dress !== null && (

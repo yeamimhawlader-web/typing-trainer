@@ -24,6 +24,7 @@ import {
   GGHoverPage,
   GGNuggetPracticePage,
   GGPracticePage,
+  GGQuotesPage,
   GGSignInPage,
   GGSyllablePage,
   HistoryPage,
@@ -47,6 +48,7 @@ export const routeConfig: RouteObject[] = [
       // The front page, and the typing screens every link to practice leads to.
       { path: ROUTES.home, element: <HomePage /> },
       { path: ROUTES.gg, element: <GGPracticePage /> },
+      { path: ROUTES.ggQuotes, element: <GGQuotesPage /> },
       { path: ROUTES.ggHover, element: <GGHoverPage /> },
       { path: ROUTES.ggHoverNuggets, element: <GGNuggetPracticePage /> },
       { path: ROUTES.ggSyllables, element: <GGSyllablePage /> },

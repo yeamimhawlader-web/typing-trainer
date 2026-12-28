@@ -23,7 +23,7 @@
  * Not every route change is a change of page:
  *
  * - The typing screens the mode selector moves between — ordinary practice,
- *   Hover Mode, the Syllable Trainer, Hover Mode over Golden Nuggets — are
+ *   Quotes, Hover Mode, the Syllable Trainer, Hover Mode over Golden Nuggets — are
  *   routes, but moving between them plays the branch unfold, carried across
  *   the change on purpose. Fading over that would hide it.
  * - A page into itself has nothing to fade.
@@ -35,6 +35,7 @@ import { ROUTES } from '@app/routes.ts'
 /** The screens the mode selector moves between, which carry their own motion across the change. */
 const MODE_SCREENS: ReadonlySet<string> = new Set([
   ROUTES.gg,
+  ROUTES.ggQuotes,
   ROUTES.ggHover,
   ROUTES.ggSyllables,
   ROUTES.ggHoverNuggets,

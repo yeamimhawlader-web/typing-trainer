@@ -74,6 +74,7 @@ describe('the front page', () => {
     const links = ways().getAllByRole('link')
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Typing Test', ROUTES.gg],
+      ['Quotes', ROUTES.ggQuotes],
       ['Hover Mode', ROUTES.ggHover],
       ['Syllable Trainer', ROUTES.ggSyllables],
       ['Your texts', ROUTES.ggTexts],
@@ -112,7 +113,7 @@ describe('the front page', () => {
       expect(image).toHaveAttribute('alt', '')
       // Served from here, not from Unsplash: a visitor's address is not handed
       // to a company they did not choose to visit. See ways-to-practise.ts.
-      expect(image.getAttribute('src')).toMatch(/^\/photos\/photo-\d+-[0-9a-f]+\.webp$/u)
+      expect(image.getAttribute('src')).toMatch(/^\/photos\/photo-\d+-[0-9a-f]+(-quote)?\.webp$/u)
     }
   })
 })
