@@ -52,6 +52,12 @@ export interface AccountService {
    */
   signInWithGoogle(redirectTo: string): Promise<void>
   signOut(): Promise<void>
+  /**
+   * Deletes the account and everything kept with it, for good, and signs this
+   * browser out. What is in the browser is left alone. Rejects when the account
+   * could not be deleted, in which case it is still there and still signed in.
+   */
+  deleteAccount(): Promise<void>
 }
 
 /**

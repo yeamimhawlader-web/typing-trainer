@@ -45,6 +45,8 @@ interface SignInPageProps {
   onGoogleSignIn?: (() => void) | undefined;
   onResetPassword?: () => void;
   onCreateAccount?: () => void;
+  /** Said last, under the ways in. Where the privacy page is linked from. */
+  footnote?: React.ReactNode;
 }
 
 // --- SUB-COMPONENTS ---
@@ -84,6 +86,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
   onGoogleSignIn,
   onResetPassword,
   onCreateAccount,
+  footnote,
 }) => {
   const [showPassword, setShowPassword] = useState(false);
   const id = useId();
@@ -158,6 +161,8 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                 ? 'First time? The same link signs you up. There is nothing else to fill in.'
                 : <>New to our platform? <a href="#" onClick={(e) => { e.preventDefault(); onCreateAccount?.(); }} className="text-primary hover:underline transition-colors">Create Account</a></>}
             </p>
+
+            {footnote && <p className="animate-element animate-delay-900 text-center text-sm text-muted-foreground">{footnote}</p>}
           </div>
         </div>
       </section>

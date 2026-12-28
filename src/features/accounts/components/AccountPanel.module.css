@@ -53,6 +53,25 @@
   margin-bottom: var(--space-3);
 }
 
+/* Set apart by a rule: the one thing on the page that cannot be taken back. */
+.leaving {
+  padding-top: var(--space-6);
+  border-top: var(--border-width-thin) solid var(--color-border-subtle);
+}
+
+.heading {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.link {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 /* Always on the page, so a screen reader hears a round finish. */
 .status {
   min-height: var(--space-6);

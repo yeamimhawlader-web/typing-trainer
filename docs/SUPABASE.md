@@ -76,12 +76,15 @@ Keep those two for Part 4.
 > already been done, so it adds the two new tables and leaves your existing
 > rows exactly as they are.
 
-10. **Prove the lock is on**, which is the part worth doing properly. With your
-    project URL and public key in `.env.local`, run:
+10. **Prove the lock is on**, which is the part worth doing properly. Once the
+    live site has its two values (Part 4), run:
 
     ```
-    npm run check:supabase
+    npm run check:live
     ```
+
+    (Before that, put the two values in `.env.local` and run
+    `npm run check:supabase`, which asks the same questions.)
 
     It asks your database for everything in it with no account and no password,
     exactly as a stranger would, and says in plain words whether it got
@@ -298,6 +301,12 @@ sensible way to merge two themes.
   account page, and is tried again next time.
 - **Signing out** leaves everything in the browser exactly as it is, and deletes
   nothing from the account.
+- **Deleting the account** (the button is on the account page) removes the
+  sign-in and everything kept with it, at once and for good. It is done by
+  `delete_my_account` in `docs/supabase-setup.sql`, so the button cannot work
+  until that file has been run. Every browser keeps what it has, including one
+  still signed in to the deleted account, and none of it is sent to whoever
+  signs in there next.
 
 ### Two people on one browser
 
@@ -336,5 +345,10 @@ in; it is never uploaded to the wrong account.
 Comfortably inside the free plan. A stored test measures about 650 bytes, so the
 500 MB free database holds roughly 800,000 of them: two hundred years at ten
 tests a day. The nuggets and the settings do not move that figure — a few dozen
-short records and one row per person between them. Free projects pause after a week with no requests, and opening the
-application wakes it.
+short records and one row per person between them.
+
+A free project is paused after about a week in which nobody used it, and nobody
+can sign in until somebody opens the dashboard and presses **Resume project**.
+Opening the site does not wake it. `.github/workflows/database.yml` asks the
+database a question twice a week, which is meant to stop that happening, and
+fails, so that GitHub emails you, if the database has stopped answering.

@@ -1,0 +1,60 @@
+/* A page to read: one column, the width of a comfortable line, and no boxes. */
+
+.text {
+  max-width: 64ch;
+  line-height: var(--line-height-relaxed);
+  color: var(--color-text-secondary);
+}
+
+.text p,
+.text ul {
+  margin: 0 0 var(--space-4);
+}
+
+.text ul {
+  padding-left: var(--space-6);
+  list-style: disc;
+}
+
+.text li + li {
+  margin-top: var(--space-2);
+}
+
+.text strong {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.text a {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.text a:focus-visible {
+  outline: var(--border-width-base) solid var(--color-accent-base);
+  outline-offset: var(--space-1);
+}
+
+/* The whole page in three sentences, for anyone who reads only this much. */
+.text .short {
+  margin-bottom: var(--space-8);
+  font-size: var(--font-size-lg);
+  color: var(--color-text-primary);
+}
+
+.section {
+  padding-top: var(--space-6);
+  border-top: var(--border-width-thin) solid var(--color-border-subtle);
+}
+
+.section + .section {
+  margin-top: var(--space-6);
+}
+
+.heading {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
