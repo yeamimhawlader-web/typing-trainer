@@ -4,19 +4,19 @@
  * are where HOVER's ink begins and ends.
  */
 
-/* A piece of the page with rounded corners, not the page's full width. */
-.portal {
-  border-radius: var(--radius-xl);
-  overflow: clip;
-}
-
 /*
- * The opening is as tall as the screen under the top bar, less a little: the
- * head of what follows shows below it, which is what says there is more. The
- * portal measures this probe to decide its own height (glyph-portal.tsx).
+ * The whole window: edge to edge, from the very top, with the bar over it. The
+ * margins take back what the page frame keeps clear on each side and above
+ * (GGLayout.module.css). Anything less is a picture frame, and the camera has
+ * to end up inside the letter, not looking at a box with a letter in it.
+ *
+ * The portal is as tall as its own probe, which is the window (glyph-portal.tsx).
+ * That there is more below is said by the link at its foot.
  */
-.portal > :global([data-gp-viewport]) {
-  height: calc(100svh - var(--gg-bar-height, 64px) - 104px);
+.portal,
+.waiting {
+  margin-inline: calc(-1 * var(--gg-gutter, 0px));
+  margin-block-start: calc(-1 * (var(--gg-bar-height, 60px) + var(--gg-page-top, 20px)));
 }
 
 /*
@@ -33,7 +33,7 @@
 .waitingFrame {
   position: relative;
   container-type: size;
-  height: calc(100svh - var(--gg-bar-height, 64px) - 104px);
+  height: 100svh;
 }
 
 .waitingFrame > .below {
@@ -377,7 +377,7 @@
 }
 
 /* Shorter still, there is room for the way in and nothing under it. */
-@media (max-height: 40rem) {
+@media (max-height: 30rem) {
   .portal :global([data-gp-caption]) {
     display: none;
   }
