@@ -28,14 +28,16 @@ export type GlyphPortalProps = {
   /** Scroll travel in visible container heights, clamped to 1–8. */
   scrollLength?: number;
   /**
-   * Whether a slow first frame is taken as a browser withholding frames behind
-   * a font that has not arrived, which holds the camera still.
+   * Whether a face still loading, or a slow first frame, is taken as a browser
+   * withholding frames behind a font that has not arrived, which holds the
+   * camera still.
    *
    * Leave it on where the face may still be loading. Turn it off where the
    * host has already waited for the face before mounting: there is then no
-   * hung font to detect, and every slow first frame — a tab opened behind
-   * another window, a machine still busy with the rest of the page — is a
-   * false alarm that costs the opening for the life of the page.
+   * hung font to detect, and every sign of one — a tab opened behind another
+   * window, a machine still busy with the rest of the page, a browser
+   * extension loading a font of the same name — is a false alarm that costs
+   * the opening for the life of the page.
    */
   watchFrames?: boolean;
   fontFamily?: string;
@@ -179,7 +181,11 @@ export default function GlyphPortal({
     // still for it left the portal static for good in those browsers.
     const bare = (family: string) => family.trim().replace(/^["']|["']$/g, "").toLowerCase();
     const wanted = new Set(families.map(bare));
-    pendingFace = Array.from(document.fonts).some((face) => face.status === "loading" && wanted.has(bare(face.family)));
+    // Nor does it count where the host has already waited for its own. The page's
+    // faces are not all the page's: a browser extension can add an "Inter" to every
+    // site, and one of those still loading froze the opening for good. The glyph is
+    // drawn only in the faces found ready above, so a late one cannot move the ink.
+    pendingFace = watchFrames && Array.from(document.fonts).some((face) => face.status === "loading" && wanted.has(bare(face.family)));
 
     const readInk = () => {
       if (!context) return false;
